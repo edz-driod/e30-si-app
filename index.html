@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0F11">
+<title>E30 SI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0E0F11; --card:#17191C; --line:#2A2D31; --text:#ECEAE4; --muted:#A3A29C; --accent:#F28C28;
+          --green:#3DDC5A; --yellow:#F2C230; --red:#E5483B; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Barlow, system-ui, sans-serif; }
+  main { max-width:480px; margin:0 auto; padding:18px 16px 40px; display:flex; flex-direction:column; gap:14px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  h1 { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:28px; margin:0; letter-spacing:.02em; }
+  .status { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#55585E; }
+  .on .dot { background:var(--green); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .lbl { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  button { font:inherit; color:var(--text); background:#22252A; border:1px solid var(--line); border-radius:10px;
+           min-height:44px; padding:0 14px; font-size:16px; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#1A1208; font-weight:600; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > button { flex:1; }
+  .leds { display:flex; justify-content:space-between; gap:6px; padding:6px 2px; }
+  .led { flex:1; aspect-ratio:1; max-width:34px; border-radius:50%; background:#2A2D31; border:1px solid #3A3D42; transition:background .08s, box-shadow .08s; }
+  .led.g.lit { background:var(--green); box-shadow:0 0 10px #3DDC5A88; }
+  .led.y.lit { background:var(--yellow); box-shadow:0 0 10px #F2C23088; }
+  .led.r.lit { background:var(--red); box-shadow:0 0 10px #E5483B88; }
+  .seg { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
+  .seg button { padding:0; }
+  .seg button.active { background:#3A2A14; border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .big { font-family:'Barlow Condensed', sans-serif; font-size:40px; font-weight:600; line-height:1; }
+  .big small { font-size:16px; color:var(--muted); font-weight:500; margin-left:4px; }
+  input[type=range] { width:100%; accent-color:var(--accent); height:32px; }
+  .stepper { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .stepper .v { font-family:'Barlow Condensed', sans-serif; font-size:22px; font-weight:600; min-width:70px; text-align:center; }
+  .stepper button { width:44px; padding:0; }
+  .muted { color:var(--muted); font-size:14px; line-height:1.45; }
+  .warn { border-color:#5A3A1C; background:#1F1810; }
+  .mode { font-size:14px; color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>E30 SI</h1>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Nav savienots</span></div>
+  </header>
+
+  <div class="card warn" id="noBt" hidden>
+    <span class="lbl" style="color:var(--accent)">Bluetooth nav pieejams</span>
+    <div class="muted">Atver šo lapu pārlūkā Chrome (Android, Windows vai Mac) un pārliecinies, ka Bluetooth ir ieslēgts.</div>
+  </div>
+
+  <button class="primary" id="connectBtn">Savienot ar plati</button>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <span class="lbl">LED josla</span><span class="mode" id="modeText">–</span>
+    </div>
+    <div class="leds" id="leds"></div>
+  </div>
+
+  <div class="card">
+    <span class="lbl">Servisa josla</span>
+    <div class="seg" id="seg"></div>
+  </div>
+
+  <div class="card">
+    <span class="lbl">Shift light</span>
+    <div class="big"><span id="rpmVal">0</span><small>apgr./min</small></div>
+    <input type="range" id="rpm" min="0" max="8000" step="50" value="0" aria-label="Apgriezieni">
+    <div class="stepper"><span class="muted">Sākums</span>
+      <div style="display:flex;align-items:center;gap:8px"><button data-step="s" data-d="-100" aria-label="Sākums mazāk">−</button><span class="v" id="startVal">4000</span><button data-step="s" data-d="100" aria-label="Sākums vairāk">+</button></div></div>
+    <div class="stepper"><span class="muted">Maksimums</span>
+      <div style="display:flex;align-items:center;gap:8px"><button data-step="m" data-d="-100" aria-label="Maksimums mazāk">−</button><span class="v" id="maxVal">6500</span><button data-step="m" data-d="100" aria-label="Maksimums vairāk">+</button></div></div>
+    <div class="row">
+      <button data-cmd="r">Demo</button>
+      <button data-cmd="t">Pārbaude</button>
+      <button data-cmd="x">Atpakaļ uz SI</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="lbl">Spilgtums</span>
+    <input type="range" id="bright" min="0" max="255" step="1" value="128" aria-label="Spilgtums">
+  </div>
+
+  <div class="muted" id="log">Ieslēdz plati un spied „Savienot ar plati”.</div>
+</main>
+
+<script>
+const SVC = 'e30a0001-0000-4b1d-9c2a-e30515b00001';
+const CMD = 'e30a0002-0000-4b1d-9c2a-e30515b00001';
+const ST  = 'e30a0003-0000-4b1d-9c2a-e30515b00001';
+const COLORS = ['g','g','g','g','g','y','r','r','r'];
+const MODES = ['Servisa josla', 'Apgriezieni', 'Pārbaude', 'Demo'];
+
+const $ = id => document.getElementById(id);
+let device = null, cmdChr = null, state = null, chain = Promise.resolve();
+let dragging = { rpm:false, bright:false };
+
+COLORS.forEach(c => { const d = document.createElement('div'); d.className = 'led ' + c; $('leds').appendChild(d); });
+for (let i = 0; i <= 9; i++) {
+  const b = document.createElement('button'); b.textContent = i; b.dataset.n = i;
+  b.onclick = () => send('n' + i); $('seg').appendChild(b);
+}
+
+function log(t) { $('log').textContent = t; }
+function setConnected(on) {
+  $('status').classList.toggle('on', on);
+  $('statusText').textContent = on ? 'Savienots' : 'Nav savienots';
+  $('connectBtn').textContent = on ? 'Atvienot' : 'Savienot ar plati';
+}
+
+function send(text) {
+  if (!cmdChr) { log('Vispirms savieno ar plati.'); return; }
+  const data = new TextEncoder().encode(text);
+  chain = chain.then(() => cmdChr.properties.writeWithoutResponse
+      ? cmdChr.writeValueWithoutResponse(data) : cmdChr.writeValue(data))
+    .catch(e => log('Neizdevās nosūtīt: ' + e.message));
+}
+
+function render(dv) {
+  state = {
+    mode: dv.getUint8(0), count: dv.getUint8(1), rpm: dv.getUint16(2, true), bright: dv.getUint8(4),
+    start: dv.getUint16(5, true), max: dv.getUint16(7, true), leds: dv.getUint16(9, true)
+  };
+  [...$('leds').children].forEach((el, i) => el.classList.toggle('lit', !!(state.leds & (1 << i))));
+  [...$('seg').children].forEach(b => b.classList.toggle('active', state.mode === 0 && +b.dataset.n === state.count));
+  $('modeText').textContent = MODES[state.mode] || '';
+  $('startVal').textContent = state.start;
+  $('maxVal').textContent = state.max;
+  if (!dragging.rpm) { $('rpm').value = state.rpm; $('rpmVal').textContent = state.rpm; }
+  if (!dragging.bright) $('bright').value = state.bright;
+}
+
+async function connect() {
+  if (!navigator.bluetooth) { $('noBt').hidden = false; return; }
+  try {
+    log('Meklē plati…');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }, { namePrefix: 'E30' }], optionalServices: [SVC]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      cmdChr = null; setConnected(false); log('Savienojums pārtrūka. Spied „Savienot ar plati”.');
+    });
+    log('Savienojas…');
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    cmdChr = await svc.getCharacteristic(CMD);
+    const stChr = await svc.getCharacteristic(ST);
+    stChr.addEventListener('characteristicvaluechanged', e => render(e.target.value));
+    await stChr.startNotifications();
+    render(await stChr.readValue());
+    setConnected(true);
+    log('Savienots ar ' + (device.name || 'E30-SI') + '.');
+  } catch (e) {
+    log(e.name === 'NotFoundError' ? 'Plate netika izvēlēta.' : 'Kļūda: ' + e.message);
+  }
+}
+
+$('connectBtn').onclick = () => {
+  if (device && device.gatt.connected) device.gatt.disconnect(); else connect();
+};
+document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => send(b.dataset.cmd));
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+  if (!state) return;
+  const key = b.dataset.step, d = +b.dataset.d;
+  send(key + ((key === 's' ? state.start : state.max) + d));
+});
+
+// apgriezieni: sūtām ne biežāk kā ik pēc 50 ms
+let pendingRpm = null;
+$('rpm').addEventListener('input', e => { dragging.rpm = true; pendingRpm = e.target.value; $('rpmVal').textContent = e.target.value; });
+$('rpm').addEventListener('change', () => { dragging.rpm = false; });
+setInterval(() => { if (pendingRpm !== null) { send('p' + pendingRpm); pendingRpm = null; } }, 50);
+
+let pendingBright = null;
+$('bright').addEventListener('input', e => { dragging.bright = true; pendingBright = e.target.value; });
+$('bright').addEventListener('change', () => { dragging.bright = false; });
+setInterval(() => { if (pendingBright !== null) { send('b' + pendingBright); pendingBright = null; } }, 80);
+
+if (!navigator.bluetooth) $('noBt').hidden = false;
+</script>
+</body>
+</html>
