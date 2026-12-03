@@ -8,185 +8,660 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0E0F11; --card:#17191C; --line:#2A2D31; --text:#ECEAE4; --muted:#A3A29C; --accent:#F28C28;
-          --green:#3DDC5A; --yellow:#F2C230; --red:#E5483B; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:Barlow, system-ui, sans-serif; }
-  main { max-width:480px; margin:0 auto; padding:18px 16px 40px; display:flex; flex-direction:column; gap:14px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  h1 { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:28px; margin:0; letter-spacing:.02em; }
-  .status { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px; }
-  .dot { width:9px; height:9px; border-radius:50%; background:#55585E; }
-  .on .dot { background:var(--green); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  :root { --bg:#0E0F11; --card:#17191C; --card2:#1D2024; --line:#2A2D31; --text:#ECEAE4; --muted:#A3A29C; --accent:#F28C28;
+          --green:#3DDC5A; --yellow:#F2C230; --red:#E5483B; --nav:72px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden]:not(.toast) { display:none !important; }
+  html { scroll-padding-top:90px; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Barlow, system-ui, sans-serif; font-size:16px; }
+  main { max-width:480px; margin:0 auto; padding:12px 16px calc(var(--nav) + 28px + env(safe-area-inset-bottom)); }
+  section.tab { display:flex; flex-direction:column; gap:14px; }
+  section.tab[hidden] { display:none; }
+  .cond { font-family:'Barlow Condensed', sans-serif; }
   .lbl { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; }
-  button { font:inherit; color:var(--text); background:#22252A; border:1px solid var(--line); border-radius:10px;
+  .muted { color:var(--muted); font-size:14px; line-height:1.45; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .card.warn { border-color:#5A3A1C; background:#1F1810; }
+  .head { display:flex; align-items:center; gap:10px; }
+  .head h2 { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:22px; margin:0; flex:1; letter-spacing:.01em; }
+  .head svg { width:22px; height:22px; color:var(--muted); flex:none; }
+  button { font:inherit; color:var(--text); background:#22252A; border:1px solid var(--line); border-radius:12px;
            min-height:44px; padding:0 14px; font-size:16px; cursor:pointer; }
   button:disabled { opacity:.4; cursor:default; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#1A1208; font-weight:600; }
+  button.ghost { background:transparent; }
+  button.danger { color:var(--red); border-color:#5A2620; }
+  button.icon { width:44px; padding:0; display:grid; place-items:center; background:transparent; border-color:transparent; }
+  button.icon svg { width:22px; height:22px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; }
   .row > button { flex:1; }
-  .leds { display:flex; justify-content:space-between; gap:6px; padding:6px 2px; }
-  .led { flex:1; aspect-ratio:1; max-width:34px; border-radius:50%; background:#2A2D31; border:1px solid #3A3D42; transition:background .08s, box-shadow .08s; }
+
+  /* savienojums */
+  .conn { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0 10px; }
+  .conn .card { flex-direction:row; align-items:center; gap:12px; padding:12px 12px 12px 14px; }
+  .conn svg { width:26px; height:26px; color:#4FA3E0; flex:none; }
+  .conn .who { flex:1; min-width:0; }
+  .conn .name { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:22px; line-height:1.1; }
+  .conn .st { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:14px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#55585E; }
+  .on .dot { background:var(--green); }
+  .on .st { color:var(--green); }
+
+  /* LED spogulis */
+  .lamps { display:flex; gap:8px; }
+  .lamp { flex:1; text-align:center; font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:14px; letter-spacing:.08em;
+          padding:6px 0; border-radius:8px; background:#1F2226; color:#4A4D52; border:1px solid var(--line); transition:all .1s; }
+  .lamp.lit { color:#1A1208; background:var(--accent); border-color:var(--accent); box-shadow:0 0 12px #F28C2866; }
+  .leds { display:flex; justify-content:space-between; gap:6px; padding:2px; }
+  .led { flex:1; aspect-ratio:1; max-width:34px; border-radius:50%; background:#2A2D31; border:1px solid #3A3D42; transition:background .06s, box-shadow .06s; }
   .led.g.lit { background:var(--green); box-shadow:0 0 10px #3DDC5A88; }
   .led.y.lit { background:var(--yellow); box-shadow:0 0 10px #F2C23088; }
   .led.r.lit { background:var(--red); box-shadow:0 0 10px #E5483B88; }
-  .seg { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
-  .seg button { padding:0; }
-  .seg button.active { background:#3A2A14; border-color:var(--accent); color:var(--accent); font-weight:600; }
-  .big { font-family:'Barlow Condensed', sans-serif; font-size:40px; font-weight:600; line-height:1; }
-  .big small { font-size:16px; color:var(--muted); font-weight:500; margin-left:4px; }
-  input[type=range] { width:100%; accent-color:var(--accent); height:32px; }
-  .stepper { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .stepper .v { font-family:'Barlow Condensed', sans-serif; font-size:22px; font-weight:600; min-width:70px; text-align:center; }
-  .stepper button { width:44px; padding:0; }
-  .muted { color:var(--muted); font-size:14px; line-height:1.45; }
-  .warn { border-color:#5A3A1C; background:#1F1810; }
   .mode { font-size:14px; color:var(--accent); }
+
+  /* dzīvie dati */
+  .tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .tile { background:var(--card2); border-radius:12px; padding:10px 10px 8px; }
+  .tile .v { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:28px; line-height:1; }
+  .tile .u { font-size:12px; color:var(--muted); margin-top:4px; }
+  .badge { font-size:12px; font-weight:600; letter-spacing:.06em; padding:3px 8px; border-radius:999px; background:#22252A; color:var(--muted); border:1px solid var(--line); }
+  .badge.in { color:var(--green); border-color:#2B5A34; }
+
+  /* servisi */
+  .svc { background:#13241A; border:1px solid #2B5A34; border-radius:14px; padding:14px 6px 14px 16px; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:2px 8px; }
+  .svc.due  { background:#26200F; border-color:#6A5520; }
+  .svc.over { background:#2A1513; border-color:#6A2A22; }
+  .svc.off  { background:var(--card); border-color:var(--line); }
+  .svc .t { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:22px; line-height:1.1; }
+  .svc .s { font-size:14px; color:var(--muted); grid-column:1; }
+  .svc .km { grid-row:1 / span 2; grid-column:2; text-align:right; }
+  .svc .km b { display:block; font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:34px; line-height:1; }
+  .svc .km span { font-size:13px; color:var(--muted); }
+  .svc .menu { grid-row:1 / span 2; grid-column:3; }
+  .svc .bar { grid-column:1 / span 2; height:6px; border-radius:3px; background:#0E0F11; margin-top:10px; overflow:hidden; }
+  .svc .bar i { display:block; height:100%; width:0; background:var(--green); border-radius:3px; transition:width .3s; }
+  .svc.due .bar i { background:var(--yellow); }
+  .svc.over .bar i { background:var(--red); }
+  .svc.off .t, .svc.off .s { color:#6A6D72; }
+  .svc.over .km b { color:var(--red); }
+  .svc.due .km b { color:var(--yellow); }
+
+  /* slēdzis, segmenti, čipi */
+  .switchrow { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
+  .switch { position:relative; width:56px; height:32px; flex:none; }
+  .switch input { opacity:0; width:100%; height:100%; margin:0; position:absolute; cursor:pointer; z-index:1; }
+  .switch span { position:absolute; inset:0; border-radius:999px; background:#2A2D31; transition:background .15s; }
+  .switch span::after { content:''; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%; background:#ECEAE4; transition:transform .15s; }
+  .switch input:checked + span { background:var(--accent); }
+  .switch input:checked + span::after { transform:translateX(24px); }
+  .switch input:focus-visible + span { outline:2px solid var(--accent); outline-offset:2px; }
+  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; background:#111316; padding:0; min-height:44px; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.active { background:var(--accent); color:#1A1208; font-weight:600; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { font-size:14px; font-weight:600; padding:6px 10px; border-radius:10px; background:#22252A; border:1px solid var(--line); }
+  .chip .g { color:var(--green); } .chip .r { color:var(--red); }
+  .mask { display:grid; grid-template-columns:repeat(9, 1fr); gap:3px; }
+  .mask button { min-height:0; width:100%; padding:0; border-radius:50%; aspect-ratio:1; font-size:11px; font-weight:600; color:var(--muted); background:#111316; }
+  .mask button.on.g { background:#1E4A27; border-color:var(--green); color:var(--green); }
+  .mask button.on.y { background:#4A3E12; border-color:var(--yellow); color:var(--yellow); }
+  .mask button.on.r { background:#4A1A15; border-color:var(--red); color:var(--red); }
+
+  /* lauki */
+  .field { display:flex; flex-direction:column; gap:6px; }
+  .field > span { font-size:14px; color:var(--muted); }
+  .inp { display:flex; align-items:center; background:#111316; border:1px solid var(--line); border-radius:12px; padding:0 14px; }
+  .inp:focus-within { border-color:var(--accent); }
+  .inp input { flex:1; min-width:0; background:transparent; border:0; color:var(--text); font:inherit; font-family:'Barlow Condensed', sans-serif;
+               font-size:24px; font-weight:600; height:52px; outline:none; }
+  .inp em { font-style:normal; color:var(--muted); font-size:15px; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+  .inp.gbar { border-left:4px solid var(--green); } .inp.ybar { border-left:4px solid var(--yellow); } .inp.rbar { border-left:4px solid var(--red); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid5 { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
+  .grid5 .field { min-width:0; }
+  .grid5 .inp { padding:0 6px; } .grid5 .inp input { font-size:20px; text-align:center; height:46px; }
+  .grid5 .field > span { text-align:center; }
+  .midrow { display:flex; align-items:flex-end; gap:10px; }
+  .midrow .field { flex:1; min-width:0; }
+  .check { width:44px; height:52px; display:grid; place-items:center; flex:none; }
+  .check input { width:24px; height:24px; accent-color:var(--accent); }
+  .disabled-f { opacity:.45; }
+  .savebtn { width:100%; }
+  hr { border:0; border-top:1px solid var(--line); margin:2px 0; width:100%; }
+
+  /* demo */
+  .seq { display:flex; align-items:center; gap:10px; background:var(--card2); border:1px solid transparent; border-radius:14px; padding:10px 10px 10px 14px; }
+  .seq.running { border-color:var(--accent); }
+  .seq .n { flex:1; font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:20px; }
+  .seq button { min-width:76px; }
+  .big { font-family:'Barlow Condensed', sans-serif; font-size:34px; font-weight:600; line-height:1; }
+  .big small { font-size:15px; color:var(--muted); font-weight:500; margin-left:4px; }
+  input[type=range] { width:100%; accent-color:var(--accent); height:32px; }
+
+  /* info */
+  dl { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; margin:0; font-size:15px; }
+  dt { color:var(--muted); } dd { margin:0; text-align:right; }
+  .legend { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:center; font-size:15px; }
+  .legend .led { width:18px; height:18px; flex:none; max-width:none; }
+  a { color:var(--accent); }
+
+  /* apakšējā josla */
+  nav.tabbar { position:fixed; left:0; right:0; bottom:0; z-index:10; background:#121417; border-top:1px solid var(--line);
+               padding-bottom:env(safe-area-inset-bottom); }
+  nav.tabbar .in { max-width:480px; margin:0 auto; display:grid; grid-template-columns:repeat(4, 1fr); height:var(--nav); }
+  nav.tabbar button { background:transparent; border:0; border-radius:0; min-height:0; display:flex; flex-direction:column; align-items:center;
+                      justify-content:center; gap:4px; color:var(--muted); font-size:13px; }
+  nav.tabbar button svg { width:24px; height:24px; padding:3px 16px; box-sizing:content-box; border-radius:999px; }
+  nav.tabbar button.active { color:var(--accent); }
+  nav.tabbar button.active svg { background:#3A2A14; }
+
+  /* lapa no apakšas, paziņojums */
+  .sheet-bg { position:fixed; inset:0; z-index:20; background:#000A; display:flex; align-items:flex-end; justify-content:center; }
+  .sheet-bg[hidden] { display:none; }
+  .sheet { width:100%; max-width:480px; background:var(--card); border-top-left-radius:20px; border-top-right-radius:20px;
+           border:1px solid var(--line); padding:20px 16px calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:14px; }
+  .sheet h3 { margin:0; font-family:'Barlow Condensed', sans-serif; font-size:24px; font-weight:600; }
+  .sheet .acts { display:flex; flex-direction:column; gap:8px; }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom)); z-index:30;
+           background:#2A2D31; color:var(--text); padding:10px 16px; border-radius:12px; font-size:15px; max-width:90vw; box-shadow:0 6px 20px #0008;
+           transition:opacity .2s; }
+  .toast[hidden] { display:block; opacity:0; pointer-events:none; }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>E30 SI</h1>
-    <div class="status" id="status"><span class="dot"></span><span id="statusText">Nav savienots</span></div>
-  </header>
+  <div class="conn">
+    <div class="card" id="connCard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+      <div class="who">
+        <div class="name">E30-SI</div>
+        <div class="st"><span class="dot"></span><span id="statusText">Nav savienots</span></div>
+      </div>
+      <button class="primary" id="connectBtn">Savienot</button>
+    </div>
+  </div>
 
   <div class="card warn" id="noBt" hidden>
     <span class="lbl" style="color:var(--accent)">Bluetooth nav pieejams</span>
     <div class="muted">Atver šo lapu pārlūkā Chrome (Android, Windows vai Mac) un pārliecinies, ka Bluetooth ir ieslēgts.</div>
   </div>
+  <div class="card warn" id="oldFw" hidden>
+    <span class="lbl" style="color:var(--accent)">Platē ir vecā programma</span>
+    <div class="muted">Šī lietotne strādā ar programmu v2. Ielādē ESP32 failu <b>si_ble_app.ino</b> no GitHub mapes firmware/si_ble_app un savieno vēlreiz.</div>
+  </div>
 
-  <button class="primary" id="connectBtn">Savienot ar plati</button>
-
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <span class="lbl">LED josla</span><span class="mode" id="modeText">–</span>
+  <!-- ============================================================ PANELIS -->
+  <section class="tab" id="tab-dash">
+    <div class="card">
+      <div class="head"><span class="lbl" style="flex:1">Panelis</span><span class="mode" id="modeText">–</span></div>
+      <div class="lamps"><div class="lamp" id="lampOil">OIL SERVICE</div><div class="lamp" id="lampInsp">INSPECTION</div></div>
+      <div class="leds" id="leds"></div>
     </div>
-    <div class="leds" id="leds"></div>
-  </div>
 
-  <div class="card">
-    <span class="lbl">Servisa josla</span>
-    <div class="seg" id="seg"></div>
-  </div>
-
-  <div class="card">
-    <span class="lbl">Shift light</span>
-    <div class="big"><span id="rpmVal">0</span><small>apgr./min</small></div>
-    <input type="range" id="rpm" min="0" max="8000" step="50" value="0" aria-label="Apgriezieni">
-    <div class="stepper"><span class="muted">Sākums</span>
-      <div style="display:flex;align-items:center;gap:8px"><button data-step="s" data-d="-100" aria-label="Sākums mazāk">−</button><span class="v" id="startVal">4000</span><button data-step="s" data-d="100" aria-label="Sākums vairāk">+</button></div></div>
-    <div class="stepper"><span class="muted">Maksimums</span>
-      <div style="display:flex;align-items:center;gap:8px"><button data-step="m" data-d="-100" aria-label="Maksimums mazāk">−</button><span class="v" id="maxVal">6500</span><button data-step="m" data-d="100" aria-label="Maksimums vairāk">+</button></div></div>
-    <div class="row">
-      <button data-cmd="r">Demo</button>
-      <button data-cmd="t">Pārbaude</button>
-      <button data-cmd="x">Atpakaļ uz SI</button>
+    <div class="card">
+      <div class="head"><span class="lbl" style="flex:1">Dzīvie dati</span><span class="badge" id="srcBadge">–</span></div>
+      <div class="tiles">
+        <div class="tile"><div class="v" id="tRpm">–</div><div class="u">apgr./min</div></div>
+        <div class="tile"><div class="v" id="tSpd">–</div><div class="u">km/h</div></div>
+        <div class="tile"><div class="v" id="tOdo">–</div><div class="u">plates km</div></div>
+      </div>
     </div>
-  </div>
 
-  <div class="card">
-    <span class="lbl">Spilgtums</span>
-    <input type="range" id="bright" min="0" max="255" step="1" value="128" aria-label="Spilgtums">
-  </div>
+    <div class="head" style="margin-top:4px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
+      <h2>Servisa intervāli</h2>
+      <button class="icon" data-goto="set" aria-label="Servisa iestatījumi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
+    <div id="svcCards" style="display:flex;flex-direction:column;gap:10px"></div>
 
-  <div class="muted" id="log">Ieslēdz plati un spied „Savienot ar plati”.</div>
+    <div class="head" style="margin-top:4px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+      <h2>Pārslēgšanas gaisma</h2>
+      <button class="icon" data-goto="set" data-anchor="secShift" aria-label="Pārslēgšanas gaismas iestatījumi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
+    <div class="card">
+      <div class="switchrow"><span style="font-size:18px">Ieslēgta</span>
+        <label class="switch"><input type="checkbox" id="shiftOn" aria-label="Pārslēgšanas gaisma ieslēgta"><span></span></label></div>
+      <div class="chips" id="shiftChips"><span class="chip">–</span></div>
+      <span class="lbl">Spilgtums</span>
+      <div class="seg" id="brightSeg"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ DEMO -->
+  <section class="tab" id="tab-demo" hidden>
+    <div class="head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+      <h2>Demo secības</h2>
+    </div>
+    <div class="muted">LED joslas pārbaude un efekti. Apgriezienu demo izmanto tavus pārslēgšanas gaismas iestatījumus.</div>
+    <div id="seqList" style="display:flex;flex-direction:column;gap:8px"></div>
+
+    <div class="head" style="margin-top:8px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.5"/></svg>
+      <h2>Simulācija</h2>
+    </div>
+    <div class="card warn" id="simOff" hidden>
+      <div class="muted">Avots ir <b>īstā ieeja</b>, tāpēc simulācija nestrādā.</div>
+      <button id="toSim">Pārslēgt uz simulāciju</button>
+    </div>
+    <div class="card" id="simCard">
+      <span class="lbl">Apgriezieni</span>
+      <div class="big"><span id="simRpmVal">0</span><small>apgr./min</small></div>
+      <input type="range" id="simRpm" min="0" max="8000" step="50" value="0" aria-label="Simulētie apgriezieni">
+      <hr>
+      <span class="lbl">Ātrums – nobraukums aug pats</span>
+      <div class="big"><span id="simSpdVal">0</span><small>km/h</small></div>
+      <input type="range" id="simSpd" min="0" max="220" step="5" value="0" aria-label="Simulētais ātrums">
+      <hr>
+      <span class="lbl">Pielikt nobraukumu, km</span>
+      <div class="row"><button data-km="10">+10</button><button data-km="100">+100</button><button data-km="1000">+1000</button></div>
+      <button id="simStop">Apturēt simulāciju</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ IESTATĪJUMI -->
+  <section class="tab" id="tab-set" hidden>
+    <div class="card" data-sec="svc" id="secSvc">
+      <div class="head"><h2>Servisa intervāli</h2></div>
+      <label class="field"><span>Eļļas maiņa</span><div class="inp"><input type="number" inputmode="numeric" id="f_i0" min="0" max="60000" step="500"><em>km</em></div></label>
+      <label class="field"><span>Inspekcija</span><div class="inp"><input type="number" inputmode="numeric" id="f_i1" min="0" max="60000" step="500"><em>km</em></div></label>
+      <label class="field"><span>AUX (0 = izslēgts)</span><div class="inp"><input type="number" inputmode="numeric" id="f_i2" min="0" max="60000" step="500"><em>km</em></div></label>
+      <span class="lbl">Servisa rādījums uz paneļa</span>
+      <div class="seg" id="s_siShow"><button data-val="0">Vienmēr</button><button data-val="1">Tikai pirmās 10 s</button></div>
+      <button class="primary savebtn" data-save="svc" disabled>Saglabāt</button>
+    </div>
+
+    <div class="card" data-sec="shift" id="secShift">
+      <div class="head"><h2>Pārslēgšanas gaisma</h2></div>
+      <span class="lbl">Cilindri</span>
+      <div class="seg" id="s_cyl"><button data-val="4">4</button><button data-val="5">5</button><button data-val="6">6</button><button data-val="8">8</button><button data-val="10">10</button><button data-val="12">12</button></div>
+      <span class="lbl">Rādījums</span>
+      <div class="seg" id="s_disp"><button data-val="0">Josla</button><button data-val="1">Punkts</button></div>
+      <span class="lbl">Apgriezienu sliekšņi</span>
+      <label class="field"><span>Sākums</span><div class="inp gbar"><input type="number" inputmode="numeric" id="f_start" step="100"><em>apgr./min</em></div></label>
+      <div class="midrow">
+        <label class="check" aria-label="Izmantot vidus slieksni"><input type="checkbox" id="f_midOn"></label>
+        <label class="field" id="midField"><span>Vidus – zaļie līdz šeit</span><div class="inp ybar"><input type="number" inputmode="numeric" id="f_mid" step="100"><em>apgr./min</em></div></label>
+      </div>
+      <label class="field"><span>Maksimums – sāk mirgot</span><div class="inp rbar"><input type="number" inputmode="numeric" id="f_max" step="100"><em>apgr./min</em></div></label>
+      <div class="muted" id="thrHint">Sākums &lt; vidus &lt; maksimums ≤ pārsniegšanas robeža.</div>
+      <hr>
+      <label class="field"><span>Mirgošanas biežums</span><div class="inp"><input type="number" inputmode="numeric" id="f_hz" min="1" max="20"><em>Hz</em></div></label>
+      <span class="lbl">Kuri LED mirgo pie maksimuma</span>
+      <div class="mask" id="maskChips"></div>
+      <span class="lbl">Pārsniegšana</span>
+      <div class="seg" id="s_over"><button data-val="0">Izslēgta</button><button data-val="1">Y–R3</button><button data-val="2">Visi</button></div>
+      <label class="field"><span>Pārsniegšanas robeža</span><div class="inp rbar"><input type="number" inputmode="numeric" id="f_limit" step="100"><em>apgr./min</em></div></label>
+      <button class="primary savebtn" data-save="shift" disabled>Saglabāt</button>
+    </div>
+
+    <div class="card" data-sec="bright" id="secBright">
+      <div class="head"><h2>Spilgtuma līmeņi</h2></div>
+      <div class="grid5" id="brightFields"></div>
+      <button class="primary savebtn" data-save="bright" disabled>Saglabāt</button>
+    </div>
+
+    <div class="card" data-sec="input" id="secInput">
+      <div class="head"><h2>Ieejas</h2></div>
+      <span class="lbl">Ātruma un apgriezienu avots</span>
+      <div class="seg" id="s_src"><button data-val="0">Simulācija</button><button data-val="1">Īstā ieeja</button></div>
+      <label class="field"><span>Attāluma impulsi uz km</span><div class="inp"><input type="number" inputmode="numeric" id="f_ppk" min="1" max="60000"><em>imp./km</em></div></label>
+      <div class="muted">Maketā: attāluma impulsi uz GPIO33, apgriezieni uz GPIO32 (impulss = savienojums ar GND). Impulsus uz km noteiksim, mērot paneļa ST1 5. kontaktu.</div>
+      <button class="primary savebtn" data-save="input" disabled>Saglabāt</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ INFO -->
+  <section class="tab" id="tab-info" hidden>
+    <div class="card">
+      <div class="head"><h2>Ierīce</h2></div>
+      <dl>
+        <dt>Bluetooth nosaukums</dt><dd>E30-SI</dd>
+        <dt>Plates programma</dt><dd id="iFw">–</dd>
+        <dt>Lietotne</dt><dd>v2.0</dd>
+        <dt>Plates nobraukums</dt><dd id="iOdo">–</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Kā lasīt servisa LED</h2></div>
+      <div class="legend">
+        <span class="led g lit"></span><span>Zaļie – atlikušais intervāls, katrs ≈ 20 %</span>
+        <span class="led y lit"></span><span>Dzeltenais – laiks servisam</span>
+        <span class="led r lit"></span><span>Sarkanie – pārsniegts par 1000 / 2000 / 3000 km</span>
+      </div>
+      <div class="muted">Rāda to servisu, kuram atlicis mazākais intervāla procents. Uzraksts OIL SERVICE vai INSPECTION parāda, kurš tas ir.</div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Padomi</h2></div>
+      <div class="muted">Android Chrome: izvēlne ⋮ → „Pievienot sākuma ekrānam”, tad lietotne atveras kā parasta. Ja plate nav sarakstā, atļauj Chrome „Ierīces tuvumā”.</div>
+      <div class="muted">Kods: <a href="https://github.com/edz-driod/e30-si-app" target="_blank" rel="noopener">github.com/edz-driod/e30-si-app</a></div>
+    </div>
+  </section>
 </main>
+
+<nav class="tabbar" aria-label="Sadaļas">
+  <div class="in">
+    <button data-tab="dash" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.5"/></svg>Panelis</button>
+    <button data-tab="demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Demo</button>
+    <button data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Iestatījumi</button>
+    <button data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
+  </div>
+</nav>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h3 id="sheetTitle"></h3>
+    <div class="muted" id="sheetText"></div>
+    <div class="inp" id="sheetInpWrap" hidden><input type="number" inputmode="numeric" id="sheetInp" min="0" max="60000" step="500"><em>km</em></div>
+    <div class="acts" id="sheetActs"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
 
 <script>
 const SVC = 'e30a0001-0000-4b1d-9c2a-e30515b00001';
 const CMD = 'e30a0002-0000-4b1d-9c2a-e30515b00001';
 const ST  = 'e30a0003-0000-4b1d-9c2a-e30515b00001';
 const COLORS = ['g','g','g','g','g','y','r','r','r'];
-const MODES = ['Servisa josla', 'Apgriezieni', 'Pārbaude', 'Demo'];
+const LED_NAMES = ['G1','G2','G3','G4','G5','Y','R1','R2','R3'];
+const ANIMS = ['', 'Lampu tests', 'Mirgošana', 'Ping-pong', 'Piepildīt / iztukšot', 'Apgriezienu demo'];
+const SEQ = [ { a:1, n:'Lampu tests' }, { a:2, n:'Mirgošana' }, { a:3, n:'Ping-pong', stop:true },
+              { a:4, n:'Piepildīt / iztukšot', stop:true }, { a:5, n:'Apgriezienu demo' } ];
+const SVC_NAMES = ['Eļļas maiņa', 'Inspekcija', 'AUX'];
 
 const $ = id => document.getElementById(id);
-let device = null, cmdChr = null, state = null, chain = Promise.resolve();
-let dragging = { rpm:false, bright:false };
+const fmt = n => Math.round(n).toLocaleString('lv-LV');
+let device = null, cmdChr = null, chain = Promise.resolve();
+const dev = { live:null, shift:null, svc:null, misc:null };
+const dirty = { svc:false, shift:false, bright:false, input:false };
 
+// ------------------------------------------------------------------ uzbūve
 COLORS.forEach(c => { const d = document.createElement('div'); d.className = 'led ' + c; $('leds').appendChild(d); });
-for (let i = 0; i <= 9; i++) {
-  const b = document.createElement('button'); b.textContent = i; b.dataset.n = i;
-  b.onclick = () => send('n' + i); $('seg').appendChild(b);
+for (let i = 1; i <= 5; i++) {
+  const b = document.createElement('button'); b.textContent = i; b.dataset.val = i;
+  b.onclick = () => { if (send('b' + i)) setSeg('brightSeg', i); };
+  $('brightSeg').appendChild(b);
+  const f = document.createElement('label'); f.className = 'field';
+  f.innerHTML = `<span>${i}</span><div class="inp"><input type="number" inputmode="numeric" id="f_b${i}" min="1" max="100" aria-label="Spilgtuma līmenis ${i}, procenti"></div>`;
+  $('brightFields').appendChild(f);
 }
+LED_NAMES.forEach((n, i) => {
+  const b = document.createElement('button'); b.textContent = n; b.className = COLORS[i]; b.dataset.bit = i;
+  b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); markDirty('shift'); };
+  $('maskChips').appendChild(b);
+});
+SEQ.forEach(s => {
+  const r = document.createElement('div'); r.className = 'seq'; r.dataset.anim = s.a;
+  r.innerHTML = `<span class="n">${s.n}</span><button class="ghost" data-start>Sākt</button>` + (s.stop ? `<button class="ghost danger" data-stop>Stop</button>` : '');
+  r.querySelector('[data-start]').onclick = () => send('a' + s.a);
+  const st = r.querySelector('[data-stop]'); if (st) st.onclick = () => send('a0');
+  $('seqList').appendChild(r);
+});
+[0, 1, 2].forEach(i => {
+  const c = document.createElement('div'); c.className = 'svc off'; c.id = 'svc' + i;
+  c.innerHTML = `<div class="t">${SVC_NAMES[i]}</div><div class="s">–</div>
+    <div class="km"><b>–</b><span></span></div>
+    <button class="icon menu" aria-label="${SVC_NAMES[i]}: darbības"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+    <div class="bar"><i></i></div>`;
+  c.querySelector('.menu').onclick = () => svcMenu(i);
+  $('svcCards').appendChild(c);
+});
 
-function log(t) { $('log').textContent = t; }
-function setConnected(on) {
-  $('status').classList.toggle('on', on);
-  $('statusText').textContent = on ? 'Savienots' : 'Nav savienots';
-  $('connectBtn').textContent = on ? 'Atvienot' : 'Savienot ar plati';
-}
+// ------------------------------------------------------------------ palīgi
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
+function setSeg(id, val) { [...$(id).children].forEach(b => b.classList.toggle('active', b.dataset.val == val)); }
+function segVal(id) { const b = $(id).querySelector('.active'); return b ? +b.dataset.val : null; }
+function num(id) { return Math.round(+$(id).value || 0); }
 
-function send(text) {
-  if (!cmdChr) { log('Vispirms savieno ar plati.'); return; }
+function send(text, reliable = false) {
+  if (!cmdChr) { toast('Vispirms savieno ar plati'); return false; }
   const data = new TextEncoder().encode(text);
-  chain = chain.then(() => cmdChr.properties.writeWithoutResponse
-      ? cmdChr.writeValueWithoutResponse(data) : cmdChr.writeValue(data))
-    .catch(e => log('Neizdevās nosūtīt: ' + e.message));
+  chain = chain.then(() => {
+    if (!cmdChr) return;
+    if (!reliable && cmdChr.properties.writeWithoutResponse && cmdChr.writeValueWithoutResponse) return cmdChr.writeValueWithoutResponse(data);
+    return cmdChr.writeValueWithResponse ? cmdChr.writeValueWithResponse(data) : cmdChr.writeValue(data);
+  }).catch(e => toast('Neizdevās nosūtīt: ' + e.message));
+  return true;
 }
 
-function render(dv) {
-  state = {
-    mode: dv.getUint8(0), count: dv.getUint8(1), rpm: dv.getUint16(2, true), bright: dv.getUint8(4),
-    start: dv.getUint16(5, true), max: dv.getUint16(7, true), leds: dv.getUint16(9, true)
-  };
-  [...$('leds').children].forEach((el, i) => el.classList.toggle('lit', !!(state.leds & (1 << i))));
-  [...$('seg').children].forEach(b => b.classList.toggle('active', state.mode === 0 && +b.dataset.n === state.count));
-  $('modeText').textContent = MODES[state.mode] || '';
-  $('startVal').textContent = state.start;
-  $('maxVal').textContent = state.max;
-  if (!dragging.rpm) { $('rpm').value = state.rpm; $('rpmVal').textContent = state.rpm; }
-  if (!dragging.bright) $('bright').value = state.bright;
+// ------------------------------------------------------------------ cilnes
+function showTab(name, anchor) {
+  document.querySelectorAll('section.tab').forEach(s => s.hidden = s.id !== 'tab-' + name);
+  document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  if (anchor) $(anchor).scrollIntoView({ behavior:'smooth', block:'start' }); else window.scrollTo(0, 0);
+  history.replaceState(null, '', '#' + name);
+}
+document.querySelectorAll('nav.tabbar button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => showTab(b.dataset.goto, b.dataset.anchor));
+
+// ------------------------------------------------------------------ paketes
+function parse(dv) {
+  const n = dv.byteLength, t = String.fromCharCode(dv.getUint8(0));
+  if (t === 'L' && n >= 15) {
+    dev.live = { anim:dv.getUint8(1), leds:dv.getUint16(2, true), rpm:dv.getUint16(4, true), speed:dv.getUint8(6),
+                 odo:dv.getUint32(7, true), flags:dv.getUint8(11), simSpeed:dv.getUint8(12), simRpm:dv.getUint16(13, true) };
+    renderLive(); renderSvc();
+  } else if (t === 'S' && n >= 17) {
+    dev.shift = { on:dv.getUint8(1), cyl:dv.getUint8(2), disp:dv.getUint8(3), start:dv.getUint16(4, true), mid:dv.getUint16(6, true),
+                  midOn:dv.getUint8(8), max:dv.getUint16(9, true), limit:dv.getUint16(11, true), hz:dv.getUint8(13),
+                  mask:dv.getUint16(14, true), over:dv.getUint8(16) };
+    renderShift();
+  } else if (t === 'V' && n >= 19) {
+    dev.svc = { km:[0, 1, 2].map(i => dv.getUint16(1 + 2 * i, true)), resetAt:[0, 1, 2].map(i => dv.getUint32(7 + 4 * i, true)) };
+    renderSvc(); fillSvc();
+  } else if (t === 'M' && n >= 12) {
+    dev.misc = { pct:[0, 1, 2, 3, 4].map(i => dv.getUint8(1 + i)), lvl:dv.getUint8(6), ppk:dv.getUint16(7, true),
+                 src:dv.getUint8(9), siShow:dv.getUint8(10), fw:dv.getUint8(11) };
+    renderMisc();
+  } else if (n === 11 && dv.getUint8(0) < 4) {
+    $('oldFw').hidden = false;
+  }
+}
+
+// ------------------------------------------------------------------ attēlošana
+function renderLive() {
+  const L = dev.live; if (!L) return;
+  [...$('leds').children].forEach((el, i) => el.classList.toggle('lit', !!(L.leds & (1 << i))));
+  $('lampOil').classList.toggle('lit', !!(L.leds & 0x200));
+  $('lampInsp').classList.toggle('lit', !!(L.leds & 0x400));
+  let mode = ANIMS[L.anim] || '';
+  if (!mode) mode = (dev.shift && dev.shift.on && L.rpm >= dev.shift.start) ? 'Apgriezieni'
+                  : (L.leds & 0x1FF) ? 'Servisa rādījums' : 'LED nedeg';
+  $('modeText').textContent = mode;
+  $('tRpm').textContent = fmt(L.rpm);
+  $('tSpd').textContent = L.speed;
+  $('tOdo').textContent = (L.odo / 1000).toLocaleString('lv-LV', { minimumFractionDigits:1, maximumFractionDigits:1 });
+  $('iOdo').textContent = $('tOdo').textContent + ' km';
+  const inSrc = !!(L.flags & 1);
+  $('srcBadge').textContent = inSrc ? 'IEEJA' : 'SIMULĀCIJA';
+  $('srcBadge').classList.toggle('in', inSrc);
+  $('simOff').hidden = !inSrc; $('simCard').hidden = inSrc;
+  document.querySelectorAll('.seq').forEach(r => r.classList.toggle('running', +r.dataset.anim === L.anim));
+  if (!drag.rpm) { $('simRpm').value = L.simRpm; $('simRpmVal').textContent = fmt(L.simRpm); }
+  if (!drag.spd) { $('simSpd').value = L.simSpeed; $('simSpdVal').textContent = L.simSpeed; }
+}
+
+function renderSvc() {
+  const V = dev.svc, L = dev.live; if (!V) return;
+  const odo = L ? L.odo : 0;
+  V.km.forEach((km, i) => {
+    const c = $('svc' + i), s = c.querySelector('.s'), b = c.querySelector('.km b'), u = c.querySelector('.km span'), bar = c.querySelector('.bar i');
+    if (!km) { c.className = 'svc off'; s.textContent = 'Izslēgts'; b.textContent = '–'; u.textContent = ''; bar.style.width = '0'; return; }
+    const rem = km * 1000 - (odo - V.resetAt[i]);
+    s.textContent = 'Ik ' + fmt(km) + ' km';
+    if (rem > 0) {
+      c.className = 'svc'; b.textContent = fmt(Math.floor(rem / 1000)); u.textContent = 'km atlicis';
+    } else {
+      const over = Math.floor(-rem / 1000);
+      c.className = 'svc ' + (over >= 1000 ? 'over' : 'due'); b.textContent = fmt(over); u.textContent = 'km pāri';
+    }
+    bar.style.width = Math.max(0, Math.min(1, rem / (km * 1000))) * 100 + '%';
+  });
+}
+
+function renderShift() {
+  const S = dev.shift; if (!S) return;
+  $('shiftOn').checked = !!S.on;
+  $('shiftChips').innerHTML = `<span class="chip">${S.disp ? 'PUNKTS' : 'JOSLA'}</span><span class="chip">${S.cyl} CIL</span>` +
+    `<span class="chip"><span class="g">${S.start}</span> → <span class="r">${S.max}</span></span>`;
+  fillShift();
+}
+
+function renderMisc() {
+  const M = dev.misc; if (!M) return;
+  setSeg('brightSeg', M.lvl + 1);
+  $('iFw').textContent = 'v' + M.fw;
+  if (M.fw < 2) $('oldFw').hidden = false;
+  fillBright(); fillInput(); fillSvc();
+}
+
+// ------------------------------------------------------------------ iestatījumu formas
+function markDirty(sec) { dirty[sec] = true; const b = document.querySelector(`[data-save="${sec}"]`); b.disabled = false; b.textContent = 'Saglabāt'; }
+function clean(sec, label) { dirty[sec] = false; const b = document.querySelector(`[data-save="${sec}"]`); b.disabled = true; b.textContent = label || 'Saglabāt'; }
+
+function fillSvc() {
+  if (dirty.svc || !dev.svc) return;
+  [0, 1, 2].forEach(i => $('f_i' + i).value = dev.svc.km[i]);
+  if (dev.misc) setSeg('s_siShow', dev.misc.siShow);
+}
+function fillShift() {
+  const S = dev.shift; if (dirty.shift || !S) return;
+  setSeg('s_cyl', S.cyl); setSeg('s_disp', S.disp); setSeg('s_over', S.over);
+  $('f_start').value = S.start; $('f_mid').value = S.mid; $('f_max').value = S.max; $('f_limit').value = S.limit; $('f_hz').value = S.hz;
+  $('f_midOn').checked = !!S.midOn; midState();
+  [...$('maskChips').children].forEach(b => { const on = !!(S.mask & (1 << b.dataset.bit)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+function fillBright() { if (dirty.bright || !dev.misc) return; for (let i = 1; i <= 5; i++) $('f_b' + i).value = dev.misc.pct[i - 1]; }
+function fillInput() { if (dirty.input || !dev.misc) return; setSeg('s_src', dev.misc.src); $('f_ppk').value = dev.misc.ppk; }
+function midState() { $('midField').classList.toggle('disabled-f', !$('f_midOn').checked); $('f_mid').disabled = !$('f_midOn').checked; }
+
+document.querySelectorAll('[data-sec]').forEach(sec => {
+  const name = sec.dataset.sec;
+  sec.addEventListener('input', e => { if (e.target.matches('input')) markDirty(name); });
+  sec.querySelectorAll('.seg').forEach(g => [...g.children].forEach(b => b.onclick = () => { setSeg(g.id, b.dataset.val); markDirty(name); }));
+});
+$('f_midOn').addEventListener('change', midState);
+
+const SAVE = {
+  svc() {
+    [0, 1, 2].forEach(i => send(`i${i},${Math.max(0, Math.min(60000, num('f_i' + i)))}`, true));
+    send('T' + (segVal('s_siShow') || 0), true);
+  },
+  shift() {
+    let mask = 0; [...$('maskChips').children].forEach(b => { if (b.classList.contains('on')) mask |= 1 << b.dataset.bit; });
+    send('c' + segVal('s_cyl'), true); send('d' + segVal('s_disp'), true); send('u' + ($('f_midOn').checked ? 1 : 0), true);
+    send(`r${num('f_start')},${num('f_mid')},${num('f_max')},${num('f_limit')}`, true);
+    send('h' + num('f_hz'), true); send('w' + mask, true); send('o' + segVal('s_over'), true);
+  },
+  bright() { for (let i = 1; i <= 5; i++) send(`B${i},${num('f_b' + i)}`, true); },
+  input() { send('P' + num('f_ppk'), true); send('S' + segVal('s_src'), true); }
+};
+document.querySelectorAll('[data-save]').forEach(b => b.onclick = () => {
+  if (!cmdChr) { toast('Vispirms savieno ar plati'); return; }
+  const sec = b.dataset.save;
+  if (sec === 'shift') {
+    const s = num('f_start'), m = num('f_mid'), x = num('f_max'), l = num('f_limit');
+    if (!(s < x && l >= x && (!$('f_midOn').checked || (s < m && m < x)))) {
+      toast('Plate pielāgos sliekšņus: sākums < vidus < maksimums ≤ robeža');
+    }
+  }
+  SAVE[sec]();
+  send('q', true); send('W', true);
+  clean(sec, 'Saglabāts ✓');
+  chain.then(() => toast('Saglabāts platē'));
+});
+
+// ------------------------------------------------------------------ panelis
+$('shiftOn').addEventListener('change', e => { if (!send('e' + (e.target.checked ? 1 : 0))) e.target.checked = !e.target.checked; });
+
+// ------------------------------------------------------------------ servisa izvēlne
+function openSheet({ title, text = '', input = null, actions }) {
+  $('sheetTitle').textContent = title; $('sheetText').textContent = text;
+  $('sheetInpWrap').hidden = input === null;
+  if (input !== null) $('sheetInp').value = input;
+  const acts = $('sheetActs'); acts.innerHTML = '';
+  actions.forEach(a => {
+    const b = document.createElement('button'); b.textContent = a.label;
+    if (a.cls) b.className = a.cls;
+    b.onclick = () => { closeSheet(); if (a.fn) a.fn(); };
+    acts.appendChild(b);
+  });
+  $('sheetBg').hidden = false; $('toast').hidden = true;
+  if (input !== null) setTimeout(() => $('sheetInp').focus(), 50); else acts.firstChild.focus();
+}
+function closeSheet() { $('sheetBg').hidden = true; }
+$('sheetBg').addEventListener('click', e => { if (e.target === $('sheetBg')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+function svcMenu(i) {
+  const km = dev.svc ? dev.svc.km[i] : 0;
+  const acts = [];
+  if (km) acts.push({ label:'Atiestatīt servisu', cls:'primary', fn:() => openSheet({
+    title:`Atiestatīt: ${SVC_NAMES[i]}?`, text:`Skaitītājs sāksies no jauna – ${fmt(km)} km.`,
+    actions:[ { label:'Atiestatīt', cls:'primary', fn:() => { if (send('z' + i, true)) toast(SVC_NAMES[i] + ' atiestatīta'); } }, { label:'Atcelt', cls:'ghost' } ] }) });
+  acts.push({ label:km ? 'Mainīt intervālu' : 'Ieslēgt un iestatīt intervālu', fn:() => openSheet({
+    title:SVC_NAMES[i] + ': intervāls', text:'Kilometri starp servisiem. 0 = izslēgts.', input:km || 10000,
+    actions:[ { label:'Saglabāt', cls:'primary', fn:() => { const v = Math.max(0, Math.min(60000, num('sheetInp'))); send(`i${i},${v}`, true); send('q', true); } },
+              { label:'Atcelt', cls:'ghost' } ] }) });
+  acts.push({ label:'Aizvērt', cls:'ghost' });
+  openSheet({ title:SVC_NAMES[i], actions:acts });
+}
+
+// ------------------------------------------------------------------ simulācija
+const drag = { rpm:false, spd:false };
+let pRpm = null, pSpd = null;
+$('simRpm').addEventListener('input', e => { drag.rpm = true; pRpm = e.target.value; $('simRpmVal').textContent = fmt(+pRpm); });
+$('simRpm').addEventListener('change', () => { drag.rpm = false; });
+$('simSpd').addEventListener('input', e => { drag.spd = true; pSpd = e.target.value; $('simSpdVal').textContent = pSpd; });
+$('simSpd').addEventListener('change', () => { drag.spd = false; });
+setInterval(() => {
+  if (pRpm !== null) { send('p' + pRpm); pRpm = null; }
+  if (pSpd !== null) { send('v' + pSpd); pSpd = null; }
+}, 60);
+document.querySelectorAll('[data-km]').forEach(b => b.onclick = () => send('k' + b.dataset.km, true));
+$('simStop').onclick = () => { send('p0', true); send('v0', true); };
+$('toSim').onclick = () => { send('S0', true); send('q', true); send('W', true); };
+
+// ------------------------------------------------------------------ savienojums
+function setConnected(on) {
+  $('connCard').classList.toggle('on', on);
+  $('statusText').textContent = on ? 'Savienots' : 'Nav savienots';
+  $('connectBtn').textContent = on ? 'Atvienot' : 'Savienot';
+  $('connectBtn').className = on ? '' : 'primary';
 }
 
 async function connect() {
   if (!navigator.bluetooth) { $('noBt').hidden = false; return; }
   try {
-    log('Meklē plati…');
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SVC] }, { namePrefix: 'E30' }], optionalServices: [SVC]
-    });
-    device.addEventListener('gattserverdisconnected', () => {
-      cmdChr = null; setConnected(false); log('Savienojums pārtrūka. Spied „Savienot ar plati”.');
-    });
-    log('Savienojas…');
+    $('statusText').textContent = 'Meklē plati…';
+    device = await navigator.bluetooth.requestDevice({ filters:[{ services:[SVC] }, { namePrefix:'E30' }], optionalServices:[SVC] });
+    device.addEventListener('gattserverdisconnected', () => { cmdChr = null; setConnected(false); toast('Savienojums pārtrūka'); });
+    $('statusText').textContent = 'Savienojas…';
     const server = await device.gatt.connect();
     const svc = await server.getPrimaryService(SVC);
     cmdChr = await svc.getCharacteristic(CMD);
     const stChr = await svc.getCharacteristic(ST);
-    stChr.addEventListener('characteristicvaluechanged', e => render(e.target.value));
+    stChr.addEventListener('characteristicvaluechanged', e => parse(e.target.value));
     await stChr.startNotifications();
-    render(await stChr.readValue());
     setConnected(true);
-    log('Savienots ar ' + (device.name || 'E30-SI') + '.');
+    Object.keys(dirty).forEach(k => clean(k));
+    send('q', true);
   } catch (e) {
-    log(e.name === 'NotFoundError' ? 'Plate netika izvēlēta.' : 'Kļūda: ' + e.message);
+    cmdChr = null; setConnected(false);
+    toast(e.name === 'NotFoundError' ? 'Plate netika izvēlēta' : 'Kļūda: ' + e.message);
   }
 }
-
-$('connectBtn').onclick = () => {
-  if (device && device.gatt.connected) device.gatt.disconnect(); else connect();
-};
-document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => send(b.dataset.cmd));
-document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
-  if (!state) return;
-  const key = b.dataset.step, d = +b.dataset.d;
-  send(key + ((key === 's' ? state.start : state.max) + d));
-});
-
-// apgriezieni: sūtām ne biežāk kā ik pēc 50 ms
-let pendingRpm = null;
-$('rpm').addEventListener('input', e => { dragging.rpm = true; pendingRpm = e.target.value; $('rpmVal').textContent = e.target.value; });
-$('rpm').addEventListener('change', () => { dragging.rpm = false; });
-setInterval(() => { if (pendingRpm !== null) { send('p' + pendingRpm); pendingRpm = null; } }, 50);
-
-let pendingBright = null;
-$('bright').addEventListener('input', e => { dragging.bright = true; pendingBright = e.target.value; });
-$('bright').addEventListener('change', () => { dragging.bright = false; });
-setInterval(() => { if (pendingBright !== null) { send('b' + pendingBright); pendingBright = null; } }, 80);
+$('connectBtn').onclick = () => { if (device && device.gatt.connected) device.gatt.disconnect(); else connect(); };
 
 if (!navigator.bluetooth) $('noBt').hidden = false;
+const start = location.hash.slice(1);
+if (['dash', 'demo', 'set', 'info'].includes(start)) showTab(start);
 </script>
 </body>
 </html>
