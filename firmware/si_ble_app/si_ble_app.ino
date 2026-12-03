@@ -1,42 +1,54 @@
 /*
-  E30 SI plate – programma v2 (maketplatei)
+  E30 SI plate – programma v3 (maketplatei)
   ESP32 + 74HC595 + 9 LED, vadība no telefona pa Bluetooth (BLE).
 
   Vajag: Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x
   (jaunā BLE bibliotēka <BLE.h>). LED slēgums tāds pats kā LED testam.
 
   Ko dara:
-    - Servisa intervāli pēc km: eļļa, inspekcija, AUX (0 = izslēgts).
-      LED: 5 zaļie = atlikums, dzeltenais = laiks servisam,
-      sarkanie = pārsniegts par 1000 / 2000 / 3000 km.
-    - Pārslēgšanas gaisma (apgriezieni): josla vai punkts, sākums / vidus /
-      maksimums, mirgošana pie maksimuma, pārsniegšanas robeža.
-    - Demo secības: lampu tests, mirgošana, ping-pong, piepildīt/iztukšot,
-      apgriezienu demo.
-    - Simulācija: apgriezieni un ātrums no telefona (nobraukums aug pats).
-    - Īstās ieejas (vēlāk no paneļa caur tranzistoru, aktīvs LOW):
-      GPIO33 = attāluma impulsi, GPIO32 = apgriezienu impulsi.
+    Servisa grāmatiņa
+      - 4 ieraksti: 0 eļļas maiņa, 1 inspekcija (abi rāda paneļa SI LED),
+        2–3 atgādinājumi (veids no lietotnes saraksta, tikai telefonā).
+      - Intervāls pēc km un/vai mēnešiem; "izdarīts" saglabā datumu un km
+        un ieraksta vēsturē (pēdējie 12).
+      - LED: 5 zaļie = atlikums, dzeltenais = laiks servisam,
+        sarkanie = nokavēts par 1000/2000/3000 km vai 1/2/3 mēnešiem.
+      - Pulksteni iestata telefons (komanda C); vēlāk to darīs RTC uz plates.
+    Pārslēgšanas indikators
+      - Profili: 0 Sports, 1 Eko, 2 izslēgts. Katram sākums un pārslēgšana,
+        Sports arī limits. Līkne: vienmērīga / agrīna / vēlīna.
+      - Signāls pie pārslēgšanas: mirgo visa / mirgo sarkanie / deg.
+      - Limitētājs (Sports): izslēgts / zibšņi / pārmaiņus.
+    Gaismas
+      - Dienas un nakts spilgtums; nakts pēc gaismu ieejas (GPIO27 = LOW).
+      - Efekti: LED pārbaude, Knight Rider, starta gaismas, elpošana,
+        pārnesumu demo. Ieslēgšanas animācija pēc izvēles.
+    Brauciens kopš ieslēgšanas: km, laiks kustībā, max apgriezieni, max ātrums.
 
-  Iestatījumi un nobraukums glabājas ESP32 atmiņā. Saglabā ar komandu W
-  vai pats 2 s pēc pēdējās izmaiņas; nobraukumu – ik pēc 1 km.
+  Ieejas (iekšējais pull-up, aktīvs LOW – vēlāk caur tranzistoru/optronu):
+    GPIO33 attāluma impulsi, GPIO32 apgriezienu impulsi, GPIO27 gaismas.
+
+  Iestatījumi un nobraukums glabājas ESP32 atmiņā: 2 s pēc pēdējās izmaiņas,
+  nobraukums ik pēc 1 km, vēsture uzreiz.
 
   Komandas (BLE CMD vai Serial Monitor, katra savā rindā):
-    q          nosūtīt visus iestatījumus
-    p5200      simulētie apgriezieni        v90     simulētais ātrums km/h
-    k100       pielikt 100 km (tikai SIM)   z0      atiestatīt servisu 0/1/2
-    i0,10000   servisa 0 intervāls km       T0/T1   SI rādīt vienmēr / 10 s
-    e1         pārslēgšanas gaisma ieslēgta c6      cilindri 4/5/6/8/10/12
-    d0/d1      josla / punkts               u1      vidus ieslēgts
-    r4000,5500,6300,6600   sākums, vidus, maksimums, pārsniegšanas robeža
-    h8         mirgošana Hz                 w511    mirgojošo LED maska
-    o0/o1/o2   pārsniegšana: izsl / Y-R3 / visi
-    b1..b5     spilgtuma līmenis            B1,10   līmeņa 1 spilgtums %
-    P1000      impulsi uz km                S0/S1   avots SIM / ieeja
-    a0..a5     demo: stop / lampu tests / mirgot / ping-pong / piepildīt / apgr.
-    W          saglabāt tūlīt
+    q              nosūtīt visu              C1767000000   pulkstenis (unix s)
+    p5200 / v90    simulēti apgr. / km/h     k100          +100 km (tikai simulācijā)
+    z0[,laiks]     serviss 0 izdarīts        i0,10000,12   intervāls km, mēneši
+    y2,3           atgādinājuma veids        D2,laiks      pēdējās reizes datums
+    o245300        auto odometra rādījums    T0/T1         SI vienmēr / pirmās 10 s
+    Y0/1/2         profils Sports/Eko/izsl.  r0,4000,6300,6600  profila sākums, pārslēgšana, limits
+    l0,1           profila līkne 0/1/2       f0/f1         pildījums / punkts
+    s0/1/2         signāls                   t0/1/2        temps lēni/vidēji/ātri
+    x0/1/2         limitētājs                g6,6          dzinējs, cilindri
+    b80,15         spilgtums diena,nakts %   L0/1/2        pēc gaismām / diena / nakts
+    a0..a5         efekts (0 stop)           A0..3         ieslēgšanas animācija
+    P1000          impulsi uz km             I0/I1         avots: simulācija / panelis
+    j              jauns brauciens           W             saglabāt tūlīt
 
   STATE paziņojumi (pirmais baits = tips, līdz 20 baitiem, little-endian):
-    'L' dzīvie dati, 'S' pārslēgšanas gaisma, 'V' servisi, 'M' pārējais.
+    'L' dzīvie dati, 'T' brauciens, 'G' indikators, 'M' pārējais,
+    'V' viens serviss, 'H' viens vēstures ieraksts.
 */
 
 #include <Arduino.h>
@@ -47,75 +59,95 @@
 #error "Šai programmai vajag esp32 kodolu 4.x (Boards Manager)"
 #endif
 
-#define FW_VER  2
-#define CFG_VER 2
+#define FW_VER  3
+#define CFG_VER 3
+#define HIST_N  12
+#define MONTH_S 2629746UL     // vidējais mēnesis sekundēs
 
 // Izejas (tās pašas, kas LED testam)
-const int PIN_DATA  = 13;
-const int PIN_CLOCK = 14;
-const int PIN_LATCH = 16;
-const int PIN_OE    = 17;   // aktīvs LOW
-const int PIN_LED9  = 18;
-// Ieejas (iekšējais pull-up, impulss = LOW)
-const int PIN_DIST  = 33;
-const int PIN_RPM   = 32;
+const int PIN_DATA   = 13;
+const int PIN_CLOCK  = 14;
+const int PIN_LATCH  = 16;
+const int PIN_OE     = 17;    // aktīvs LOW
+const int PIN_LED9   = 18;
+// Ieejas
+const int PIN_DIST   = 33;
+const int PIN_RPM    = 32;
+const int PIN_LIGHTS = 27;
 
 static const BLEUUID SVC_UUID  ("e30a0001-0000-4b1d-9c2a-e30515b00001");
 static const BLEUUID CMD_UUID  ("e30a0002-0000-4b1d-9c2a-e30515b00001");
 static const BLEUUID STATE_UUID("e30a0003-0000-4b1d-9c2a-e30515b00001");
 
-// LED biti: 0-4 zaļie, 5 dzeltenais, 6-8 sarkanie.
-// 9 un 10 – spuldzes OIL SERVICE / INSPECTION (uz maketa nav, rāda lietotnē).
-const uint16_t ALL_LEDS  = 0x1FF;
-const uint16_t YR_LEDS   = 0x1E0;
-const uint16_t LAMP_OIL  = 1 << 9;
-const uint16_t LAMP_INSP = 1 << 10;
+// LED biti: 0-4 zaļie, 5 dzeltenais, 6-8 sarkanie; 9/10 – uzraksti OIL SERVICE / INSPECTION
+const uint16_t ALL_LEDS   = 0x1FF;
+const uint16_t GREEN_LEDS = 0x01F;
+const uint16_t RED_LEDS   = 0x1C0;
+const uint16_t ODD_LEDS   = 0x155;
+const uint16_t EVEN_LEDS  = 0x0AA;
+const uint16_t LAMP_OIL   = 1 << 9;
+const uint16_t LAMP_INSP  = 1 << 10;
 
 // ---------------------------------------------------------------- iestatījumi
+struct __attribute__((packed)) Svc {
+  uint16_t km;              // 0 = pēc km neskaita
+  uint8_t  months;          // 0 = pēc laika neskaita
+  uint8_t  type;            // atgādinājumiem: veids no lietotnes saraksta, 0 = tukšs
+  uint32_t doneOdoM;        // plates nobraukums, kad izdarīts
+  uint32_t doneEpoch;       // datums, kad izdarīts (0 = nav zināms)
+};
+struct __attribute__((packed)) Prof {
+  uint16_t start, shift, limit;
+  uint8_t  curve;           // 0 vienmērīga, 1 agrīna, 2 vēlīna
+};
 struct __attribute__((packed)) Config {
   uint8_t  ver;
-  uint16_t intervalKm[3];   // eļļa, inspekcija, AUX; 0 = izslēgts
-  uint32_t resetAtM[3];     // nobraukums (m) atiestatīšanas brīdī
+  Svc      svc[4];
   uint32_t odoM;            // nobraukums kopš plates uzstādīšanas, m
-  uint8_t  siShow;          // 0 vienmēr, 1 tikai 10 s pēc ieslēgšanas
-  uint8_t  shiftOn;
+  int32_t  odoOffsetKm;     // auto odometrs = odoM/1000 + šis (0 = nav iestatīts)
+  uint8_t  siShow;          // 0 vienmēr, 1 tikai pirmās 10 s
+  uint8_t  profile;         // 0 Sports, 1 Eko, 2 izslēgts
+  uint8_t  fill;            // 0 pildījums, 1 punkts
+  uint8_t  style;           // 0 mirgo visa, 1 mirgo sarkanie, 2 deg
+  uint8_t  tempo;           // 0 lēni, 1 vidēji, 2 ātri
+  uint8_t  limiter;         // 0 izslēgts, 1 zibšņi, 2 pārmaiņus
+  uint8_t  engine;          // lietotnes saraksta id
   uint8_t  cyl;
-  uint8_t  dispMode;        // 0 josla, 1 punkts
-  uint16_t startRpm, midRpm, maxRpm, limitRpm;
-  uint8_t  midOn;
-  uint8_t  blinkHz;
-  uint16_t blinkMask;
-  uint8_t  overMode;        // 0 izslēgts, 1 Y-R3, 2 visi
-  uint8_t  brightPct[5];
-  uint8_t  brightLvl;       // 0..4
+  Prof     prof[2];
+  uint8_t  dayPct, nightPct;
+  uint8_t  lightMode;       // 0 pēc gaismām, 1 diena, 2 nakts
+  uint8_t  bootAnim;        // 0 nav, 1 LED pārbaude, 2 Knight Rider, 3 elpošana
   uint16_t ppk;             // impulsi uz km
-  uint8_t  src;             // 0 simulācija, 1 īstā ieeja
+  uint8_t  src;             // 0 simulācija, 1 panelis (ieejas)
 };
+struct __attribute__((packed)) HistEntry { uint8_t what; uint32_t epoch; uint32_t odoM; };
+struct __attribute__((packed)) History { uint8_t head, count; HistEntry e[HIST_N]; };
 
-Config cfg;
+Config  cfg;
+History hist;
 
 void setDefaults() {
   memset(&cfg, 0, sizeof(cfg));
   cfg.ver = CFG_VER;
-  cfg.intervalKm[0] = 10000;
-  cfg.intervalKm[1] = 20000;
-  cfg.intervalKm[2] = 0;
+  cfg.svc[0] = { 10000, 12, 0, 0, 0 };   // eļļas maiņa
+  cfg.svc[1] = { 20000, 24, 0, 0, 0 };   // inspekcija
+  cfg.svc[2] = { 0, 12, 1, 0, 0 };       // tehniskā apskate
+  cfg.svc[3] = { 0, 24, 3, 0, 0 };       // bremžu šķidrums
   cfg.siShow = 0;
-  cfg.shiftOn = 1;
+  cfg.profile = 0;
+  cfg.fill = 0;
+  cfg.style = 0;
+  cfg.tempo = 1;
+  cfg.limiter = 1;
+  cfg.engine = 6;           // M50
   cfg.cyl = 6;
-  cfg.dispMode = 0;
-  cfg.startRpm = 4000;
-  cfg.midRpm = 5500;
-  cfg.maxRpm = 6300;
-  cfg.limitRpm = 6600;
-  cfg.midOn = 0;
-  cfg.blinkHz = 8;
-  cfg.blinkMask = ALL_LEDS;
-  cfg.overMode = 2;
-  const uint8_t pct[5] = { 10, 25, 50, 75, 100 };
-  memcpy(cfg.brightPct, pct, 5);
-  cfg.brightLvl = 2;
-  cfg.ppk = 1000;           // pagaidu vērtība – kalibrēsim pēc mērījuma
+  cfg.prof[0] = { 4000, 6300, 6600, 0 };
+  cfg.prof[1] = { 1800, 2800, 0, 0 };
+  cfg.dayPct = 80;
+  cfg.nightPct = 15;
+  cfg.lightMode = 0;
+  cfg.bootAnim = 1;
+  cfg.ppk = 1000;           // pagaidu vērtība – kalibrēsim
   cfg.src = 0;
 }
 
@@ -127,38 +159,54 @@ struct __attribute__((packed)) LivePkt {
   uint16_t rpm;
   uint8_t  speed;
   uint32_t odoM;
-  uint8_t  flags;           // bit0 avots = ieeja, bit1 nesaglabāts
+  uint8_t  flags;           // 0 ieeja, 1 nesaglabāts, 2 nakts, 3 pulkstenis, 4 gaismas ieslēgtas
   uint8_t  simSpeed;
   uint16_t simRpm;
+  uint32_t pulses;          // attāluma impulsi kopš ieslēgšanas
 };
-struct __attribute__((packed)) ShiftPkt {
-  char     t;               // 'S'
-  uint8_t  on, cyl, disp;
-  uint16_t start, mid;
-  uint8_t  midOn;
-  uint16_t maxr, limit;
-  uint8_t  hz;
-  uint16_t mask;
-  uint8_t  over;
+struct __attribute__((packed)) TripPkt {
+  char     t;               // 'T'
+  uint32_t meters;
+  uint32_t driveSec;
+  uint16_t maxRpm;
+  uint8_t  maxSpeed;
 };
-struct __attribute__((packed)) SvcPkt {
-  char     t;               // 'V'
-  uint16_t km[3];
-  uint32_t resetAt[3];
+struct __attribute__((packed)) GearPkt {
+  char     t;               // 'G'
+  uint8_t  profile, fill, style, tempo, limiter, engine, cyl;
+  uint16_t s0, h0, l0;
+  uint8_t  c0;
+  uint16_t s1, h1;
+  uint8_t  c1;
 };
 struct __attribute__((packed)) MiscPkt {
   char     t;               // 'M'
-  uint8_t  pct[5];
-  uint8_t  lvl;
+  uint8_t  day, night, lightMode, bootAnim, siShow;
   uint16_t ppk;
-  uint8_t  src, siShow, fw;
+  uint8_t  src, fw, histCount;
+  int32_t  odoOffsetKm;
 };
-static_assert(sizeof(LivePkt)  <= 20, "LivePkt par lielu");
-static_assert(sizeof(ShiftPkt) <= 20, "ShiftPkt par lielu");
-static_assert(sizeof(SvcPkt)   <= 20, "SvcPkt par lielu");
-static_assert(sizeof(MiscPkt)  <= 20, "MiscPkt par lielu");
+struct __attribute__((packed)) SvcPkt {
+  char     t;               // 'V'
+  uint8_t  idx;
+  Svc      s;
+};
+struct __attribute__((packed)) HistPkt {
+  char     t;               // 'H'
+  uint8_t  idx;             // 0 = jaunākais
+  HistEntry e;
+};
+static_assert(sizeof(LivePkt) <= 20, "LivePkt");
+static_assert(sizeof(TripPkt) <= 20, "TripPkt");
+static_assert(sizeof(GearPkt) <= 20, "GearPkt");
+static_assert(sizeof(MiscPkt) <= 20, "MiscPkt");
+static_assert(sizeof(SvcPkt)  <= 20, "SvcPkt");
+static_assert(sizeof(HistPkt) <= 20, "HistPkt");
 
-enum { P_LIVE = 1, P_SHIFT = 2, P_SVC = 4, P_MISC = 8, P_ALL = 15 };
+enum : uint16_t {
+  P_LIVE = 1, P_TRIP = 2, P_GEAR = 4, P_MISC = 8,
+  P_SVC0 = 16, P_SVC_ALL = 16 | 32 | 64 | 128, P_HIST = 256, P_ALL = 0x1FF
+};
 
 // ---------------------------------------------------------------- stāvoklis
 BLECharacteristic cmdChr;
@@ -166,23 +214,35 @@ BLECharacteristic stateChr;
 QueueHandle_t cmdQueue;
 Preferences prefs;
 
-uint8_t  anim = 0;            // 0 nav, 1 lampu tests, 2 mirgot, 3 ping-pong, 4 piepildīt, 5 apgr. demo
-uint32_t animStart = 0;
+uint8_t  anim = 0;            // 0 nav, 1 LED pārbaude, 2 Knight Rider, 3 starta gaismas, 4 elpošana, 5 pārnesumu demo
+uint32_t animStart = 0, animLimit = 0, animRand = 0;
 uint16_t simRpm = 0;
 uint8_t  simSpeed = 0;
 uint16_t inRpm = 0;
 uint8_t  inSpeed = 0;
-uint16_t curRpm = 0;
+uint16_t curRpm = 0, srcRpm = 0;
+uint8_t  srcSpeed = 0;
 uint16_t curLeds = 0;
+uint32_t curDuty = 9999;
+bool     lightsOn = false;
 float    simMm = 0;
-uint32_t distRem = 0;
+uint32_t distRem = 0, rawPulses = 0;
 uint32_t savedOdo = 0;
 bool     dirty = false;
 uint32_t dirtyAt = 0;
 uint32_t siShowUntil = 0;
-uint8_t  pending = P_ALL;
+bool     clockValid = false;
+uint32_t epochBase = 0;
+uint32_t tripStartOdo = 0, tripDriveMs = 0;
+uint16_t tripMaxRpm = 0;
+uint8_t  tripMaxSpeed = 0;
+uint16_t pending = P_ALL;
+uint8_t  histSendIdx = 0;
 
-long clampL(long v, long lo, long hi) { return v < lo ? lo : (v > hi ? hi : v); }
+long long clampLL(long long v, long long lo, long long hi) { return v < lo ? lo : (v > hi ? hi : v); }
+uint32_t nowEpoch() { return clockValid ? epochBase + millis() / 1000 : 0; }
+void markDirty() { dirty = true; dirtyAt = millis(); pending |= P_LIVE; }
+void showSi() { siShowUntil = millis() + 10000; }
 
 // ---------------------------------------------------------------- ieejas (pārtraukumi)
 portMUX_TYPE isrMux = portMUX_INITIALIZER_UNLOCKED;
@@ -207,8 +267,6 @@ void IRAM_ATTR onRpmPulse() {
   portEXIT_CRITICAL_ISR(&isrMux);
 }
 
-void markDirty() { dirty = true; dirtyAt = millis(); pending |= P_LIVE; }
-
 void addMeters(uint32_t m) {
   cfg.odoM += m;
   if (!dirty && cfg.odoM - savedOdo >= 1000) markDirty();   // saglabā ik pēc 1 km
@@ -218,11 +276,11 @@ void measureInputs() {
   static uint32_t lastRpm = 0, lastSpd = 0, lastSim = 0, spdPulses = 0;
   uint32_t now = millis();
 
-  // Attālums no ieejas
   portENTER_CRITICAL(&isrMux);
   uint32_t p = distPulses;
   distPulses = 0;
   portEXIT_CRITICAL(&isrMux);
+  rawPulses += p;
   if (cfg.src == 1) {
     spdPulses += p;
     if (p) {
@@ -239,7 +297,7 @@ void measureInputs() {
     spdPulses = 0;
   }
 
-  // Apgriezieni no ieejas: impulsi uz apgriezienu = cilindri / 2
+  // Apgriezieni: impulsi uz apgriezienu = cilindri / 2
   if (now - lastRpm >= 100) {
     lastRpm = now;
     uint32_t nowUs = micros();
@@ -260,22 +318,163 @@ void measureInputs() {
   uint32_t dts = now - lastSim;
   lastSim = now;
   if (cfg.src == 0 && simSpeed) {
-    simMm += simSpeed * dts / 3.6f;          // km/h -> mm/ms
+    simMm += simSpeed * dts / 3.6f;           // km/h -> mm/ms
     if (simMm >= 1000.0f) {
       uint32_t m = (uint32_t)(simMm / 1000.0f);
       simMm -= m * 1000.0f;
       addMeters(m);
     }
   }
+
+  lightsOn = digitalRead(PIN_LIGHTS) == LOW;
+  srcRpm = cfg.src ? inRpm : simRpm;
+  srcSpeed = cfg.src ? inSpeed : simSpeed;
+
+  // Brauciens
+  if (srcSpeed > 0 || srcRpm > 400) tripDriveMs += dts;
+  if (srcRpm > tripMaxRpm) tripMaxRpm = srcRpm;
+  if (srcSpeed > tripMaxSpeed) tripMaxSpeed = srcSpeed;
+}
+
+// ---------------------------------------------------------------- servisi
+// Atlikušā daļa: 1 = tikko izdarīts, <= 0 = laiks. Atgriež false, ja neskaita.
+bool svcState(int i, float &frac, int &overLvl) {
+  const Svc &s = cfg.svc[i];
+  bool any = false;
+  frac = 1e9f;
+  overLvl = 0;
+  if (s.km) {
+    any = true;
+    int64_t rem = (int64_t)s.km * 1000 - (int64_t)(cfg.odoM - s.doneOdoM);
+    float f = rem / (s.km * 1000.0f);
+    if (f < frac) frac = f;
+    if (rem < 0) { int l = (int)(-rem / 1000000); if (l > overLvl) overLvl = l; }
+  }
+  uint32_t now = nowEpoch();
+  if (s.months && now && s.doneEpoch) {
+    any = true;
+    float per = s.months * (float)MONTH_S;
+    float el = now > s.doneEpoch ? (float)(now - s.doneEpoch) : 0.0f;
+    float f = 1.0f - el / per;
+    if (f < frac) frac = f;
+    if (el > per) { int l = (int)((el - per) / MONTH_S); if (l > overLvl) overLvl = l; }
+  }
+  if (overLvl > 3) overLvl = 3;
+  return any;
+}
+
+uint16_t siMask() {
+  int best = -1, bestLvl = 0;
+  float bestFrac = 1e9f;
+  for (int i = 0; i < 2; i++) {
+    float f; int l;
+    if (svcState(i, f, l) && f < bestFrac) { bestFrac = f; bestLvl = l; best = i; }
+  }
+  if (best < 0) return 0;
+  uint16_t m;
+  if (bestFrac > 0) {
+    int n = (int)clampLL((long long)ceilf(bestFrac * 5), 1, 5);
+    m = (1u << n) - 1;
+  } else {
+    m = 1u << 5;
+    for (int k = 0; k < bestLvl; k++) m |= 1u << (6 + k);
+  }
+  return m | (best == 0 ? LAMP_OIL : LAMP_INSP);
+}
+
+// ---------------------------------------------------------------- pārslēgšanas indikators
+uint8_t tempoHz() { static const uint8_t hz[3] = { 4, 8, 12 }; return hz[cfg.tempo < 3 ? cfg.tempo : 1]; }
+
+bool blinkOn(uint8_t hz) {
+  uint32_t per = 1000 / (hz ? hz : 1);
+  return (millis() % per) < per / 2;
+}
+
+int activeProf() { return cfg.profile < 2 ? cfg.profile : -1; }
+
+uint16_t shiftMask(uint16_t rpm, int pi) {
+  const Prof &P = cfg.prof[pi];
+  if (rpm < P.start) return 0;
+  if (pi == 0 && cfg.limiter && rpm >= P.limit) {
+    uint32_t ms = millis();
+    if (cfg.limiter == 1) return (ms % 100) < 35 ? ALL_LEDS : 0;      // zibšņi
+    return blinkOn(tempoHz()) ? ODD_LEDS : EVEN_LEDS;                 // pārmaiņus
+  }
+  if (rpm >= P.shift) {
+    bool on = blinkOn(tempoHz());
+    if (cfg.style == 0) return on ? ALL_LEDS : 0;
+    if (cfg.style == 1) return on ? ALL_LEDS : (ALL_LEDS & ~RED_LEDS);
+    return ALL_LEDS;
+  }
+  float f = (float)(rpm - P.start) / (float)(P.shift - P.start);
+  if (P.curve == 1) f = powf(f, 0.6f);
+  else if (P.curve == 2) f = powf(f, 1.7f);
+  int n = (int)clampLL(1 + (long long)(f * 9), 1, 9);
+  return cfg.fill ? (uint16_t)(1u << (n - 1)) : (uint16_t)((1u << n) - 1);
+}
+
+// ---------------------------------------------------------------- efekti
+void startAnim(uint8_t a, uint32_t limitMs) {
+  anim = a;
+  animStart = millis();
+  animLimit = limitMs;
+  animRand = micros() % 1200;
+  pending |= P_LIVE;
+}
+void endAnim() { anim = 0; animLimit = 0; pending |= P_LIVE; }
+
+// Pārnesumu demo: Getrag 260 pārnesumu attiecības 3,83 / 2,20 / 1,40 / 1,00
+long gearDemoRpm(uint32_t t, int pi) {
+  const Prof &P = cfg.prof[pi];
+  long top = P.shift + 150;
+  long last = (pi == 0 && cfg.limiter) ? (long)P.limit + 150 : top;
+  static const uint16_t dur[4] = { 1400, 1900, 2400, 2800 };
+  static const float drop[4] = { 0, 0.57f, 0.64f, 0.71f };
+  uint32_t t0 = 0;
+  for (int g = 0; g < 4; g++) {
+    long lo = g == 0 ? 1200 : (long)(top * drop[g]);
+    long hi = g == 3 ? last : top;
+    if (t < t0 + dur[g]) return lo + (hi - lo) * (long)(t - t0) / dur[g];
+    t0 += dur[g];
+  }
+  if (t < t0 + 900) return last;
+  t0 += 900;
+  if (t < t0 + 1500) return last - (last - 900) * (long)(t - t0) / 1500;
+  return -1;
+}
+
+uint16_t effectMask(uint32_t t) {
+  switch (anim) {
+    case 1:   // LED pārbaude
+      if (t < 9 * 120) return 1u << (t / 120);
+      if (t < 1080 + 350) return LAMP_OIL;
+      if (t < 1080 + 700) return LAMP_INSP;
+      if (t < 1080 + 1400) return ALL_LEDS | LAMP_OIL | LAMP_INSP;
+      break;
+    case 2: { // Knight Rider: galva + aste
+      uint32_t s = (t / 70) % 16;
+      uint32_t pos = s < 9 ? s : 16 - s;
+      uint32_t tail = (s >= 1 && s <= 8) ? pos - 1 : pos + 1;
+      return (1u << pos) | (1u << tail);
+    }
+    case 3: { // starta gaismas
+      uint32_t out = 2400 + animRand;
+      if (t < 800) return 1u << 6;
+      if (t < 1600) return (1u << 6) | (1u << 7);
+      if (t < out) return RED_LEDS;
+      if (t < out + 300) return 0;
+      uint32_t g = t - out - 300;
+      if (g < 900) return ((g / 150) % 2 == 0) ? GREEN_LEDS : 0;
+      break;
+    }
+    case 4:   // elpošana – spilgtumu maina render()
+      return ALL_LEDS;
+  }
+  endAnim();
+  return 0;
 }
 
 // ---------------------------------------------------------------- LED josla
-void applyBrightness() {
-  // ESP32 kodolā 4.x pilns diapazons ir 0..256; OE ir inversa (LOW = deg)
-  uint32_t duty = (uint32_t)cfg.brightPct[cfg.brightLvl] * 256 / 100;
-  ledcWrite(PIN_OE, 256 - duty);
-}
-
 void setBar(uint16_t mask) {
   digitalWrite(PIN_LATCH, LOW);
   shiftOut(PIN_DATA, PIN_CLOCK, MSBFIRST, (uint8_t)(mask & 0xFF));
@@ -284,108 +483,41 @@ void setBar(uint16_t mask) {
   curLeds = mask;
 }
 
-bool blinkOn(uint8_t hz) {
-  uint32_t per = 1000 / (hz ? hz : 1);
-  return (millis() % per) < per / 2;
-}
+bool isNight() { return cfg.lightMode == 0 ? lightsOn : cfg.lightMode == 2; }
 
-int32_t remainM(int i) {
-  return (int32_t)((int64_t)cfg.intervalKm[i] * 1000 - (int64_t)(cfg.odoM - cfg.resetAtM[i]));
-}
-
-uint16_t siMask() {
-  int best = -1;
-  float bestFrac = 1e9f;
-  for (int i = 0; i < 3; i++) {
-    if (!cfg.intervalKm[i]) continue;
-    float f = remainM(i) / (cfg.intervalKm[i] * 1000.0f);
-    if (f < bestFrac) { bestFrac = f; best = i; }
-  }
-  if (best < 0) return 0;
-  int32_t rem = remainM(best);
-  uint16_t m;
-  if (rem > 0) {
-    int n = (int)clampL((long)ceilf(bestFrac * 5), 1, 5);
-    m = (1u << n) - 1;
-  } else {
-    m = 1u << 5;
-    int32_t overKm = -rem / 1000;
-    if (overKm >= 1000) m |= 1u << 6;
-    if (overKm >= 2000) m |= 1u << 7;
-    if (overKm >= 3000) m |= 1u << 8;
-  }
-  if (best == 0) m |= LAMP_OIL;
-  else if (best == 1) m |= LAMP_INSP;
-  return m;
-}
-
-uint16_t shiftMask(uint16_t rpm) {
-  if (rpm < cfg.startRpm) return 0;
-  if (cfg.overMode && rpm >= cfg.limitRpm) {
-    bool on = blinkOn(cfg.blinkHz);
-    if (cfg.overMode == 1) return on ? ALL_LEDS : (ALL_LEDS & ~YR_LEDS);
-    return on ? ALL_LEDS : 0;
-  }
-  if (rpm >= cfg.maxRpm) return blinkOn(cfg.blinkHz) ? ALL_LEDS : (ALL_LEDS & ~cfg.blinkMask);
-  long n;
-  if (cfg.midOn && cfg.midRpm > cfg.startRpm && cfg.midRpm < cfg.maxRpm) {
-    if (rpm < cfg.midRpm) n = 1 + (long)(rpm - cfg.startRpm) * 5 / (cfg.midRpm - cfg.startRpm);
-    else                  n = 6 + (long)(rpm - cfg.midRpm) * 4 / (cfg.maxRpm - cfg.midRpm);
-  } else {
-    n = 1 + (long)(rpm - cfg.startRpm) * 9 / (cfg.maxRpm - cfg.startRpm);
-  }
-  n = clampL(n, 1, 9);
-  return cfg.dispMode ? (uint16_t)(1u << (n - 1)) : (uint16_t)((1u << n) - 1);
-}
-
-uint16_t animMask(uint32_t t) {
-  switch (anim) {
-    case 1:   // lampu tests: pa vienam, tad visi
-      if (t < 9 * 150) return 1u << (t / 150);
-      if (t < 9 * 150 + 800) return ALL_LEDS | LAMP_OIL | LAMP_INSP;
-      break;
-    case 2:   // mirgot 3 s
-      if (t < 3000) return blinkOn(cfg.blinkHz) ? ALL_LEDS : 0;
-      break;
-    case 3: { // ping-pong, līdz stop
-      uint32_t s = (t / 80) % 16;
-      return 1u << (s < 9 ? s : 16 - s);
-    }
-    case 4: { // piepildīt / iztukšot, līdz stop
-      uint32_t s = (t / 120) % 18;
-      uint32_t n = s <= 9 ? s : 18 - s;
-      return (1u << n) - 1;
-    }
-  }
-  anim = 0;
-  pending |= P_LIVE;
-  return 0;
+void setDuty(uint32_t duty) {
+  if (duty == curDuty) return;
+  curDuty = duty;
+  ledcWrite(PIN_OE, 256 - duty);     // kodolā 4.x pilns diapazons 0..256, OE inversa
 }
 
 void render() {
   uint32_t now = millis();
   uint32_t t = now - animStart;
-  uint16_t rpm = cfg.src ? inRpm : simRpm;
+  uint16_t rpm = srcRpm;
+  int pi = activeProf();
   uint16_t mask = 0;
 
-  if (anim == 5) {          // apgriezienu demo
-    long top = (cfg.limitRpm > cfg.maxRpm ? cfg.limitRpm : cfg.maxRpm) + 300;
-    long r;
-    if (t < 3000)      r = 800 + (top - 800) * (long)t / 3000;
-    else if (t < 4000) r = top;
-    else if (t < 5500) r = top - (top - 800) * (long)(t - 4000) / 1500;
-    else               r = -1;
-    if (r < 0) { anim = 0; pending |= P_LIVE; }
-    else { rpm = (uint16_t)r; mask = shiftMask(rpm); }
+  if (anim && animLimit && t >= animLimit) endAnim();
+  if (anim == 5) {
+    int dp = pi >= 0 ? pi : 0;
+    long r = gearDemoRpm(t, dp);
+    if (r < 0) endAnim();
+    else { rpm = (uint16_t)r; mask = shiftMask(rpm, dp); }
   } else if (anim) {
-    mask = animMask(t);
+    mask = effectMask(t);
   }
-
-  if (anim == 0) {
-    if (cfg.shiftOn && rpm >= cfg.startRpm) mask = shiftMask(rpm);
+  if (!anim) {
+    if (pi >= 0 && rpm >= cfg.prof[pi].start) mask = shiftMask(rpm, pi);
     else if (cfg.siShow == 0 || (int32_t)(siShowUntil - now) > 0) mask = siMask();
   }
 
+  uint32_t duty = (uint32_t)(isNight() ? cfg.nightPct : cfg.dayPct) * 256 / 100;
+  if (anim == 4) {
+    float ph = (t % 2600) / 2600.0f;
+    duty = (uint32_t)(duty * (0.5f - 0.5f * cosf(ph * 6.2832f)));
+  }
+  setDuty(duty);
   curRpm = rpm;
   setBar(mask);
 }
@@ -399,92 +531,133 @@ void saveNow() {
   Serial.println("Saglabāts");
 }
 
+void saveHist() { prefs.putBytes("hist", &hist, sizeof(hist)); }
+
 void loadConfig() {
+  memset(&hist, 0, sizeof(hist));
   if (prefs.getBytesLength("cfg") == sizeof(cfg)) {
     prefs.getBytes("cfg", &cfg, sizeof(cfg));
-    if (cfg.ver == CFG_VER && cfg.cyl && cfg.ppk && cfg.brightLvl < 5) {
+    if (cfg.ver == CFG_VER && cfg.cyl && cfg.ppk) {
       savedOdo = cfg.odoM;
+      if (prefs.getBytesLength("hist") == sizeof(hist)) prefs.getBytes("hist", &hist, sizeof(hist));
+      if (hist.head >= HIST_N || hist.count > HIST_N) memset(&hist, 0, sizeof(hist));
       return;
     }
   }
   Serial.println("Iestatījumi nav atrasti – lieto noklusētos");
-  prefs.clear();            // notīra arī v1 atslēgas
+  prefs.clear();            // notīra arī vecās versijas datus
   setDefaults();
   saveNow();
 }
 
-void showSi() { siShowUntil = millis() + 10000; }
+void addHistory(uint8_t what, uint32_t epoch) {
+  hist.e[hist.head] = { what, epoch, cfg.odoM };
+  hist.head = (hist.head + 1) % HIST_N;
+  if (hist.count < HIST_N) hist.count++;
+  saveHist();
+  histSendIdx = 0;
+  pending |= P_HIST | P_MISC;
+}
 
 // ---------------------------------------------------------------- komandas
 void handleCmd(const char *c) {
   char cmd = c[0];
   if (!cmd) return;
-  long a[4] = { 0, 0, 0, 0 };
+  long long a[4] = { 0, 0, 0, 0 };
   int na = 0;
   const char *p = c + 1;
   while (*p && na < 4) {
     char *end;
-    long v = strtol(p, &end, 10);
+    long long v = strtoll(p, &end, 10);
     if (end == p) break;
     a[na++] = v;
     p = end;
     if (*p == ',') p++; else break;
   }
+  bool slot = na >= 1 && a[0] >= 0 && a[0] < 4;
+  bool prof = na >= 1 && (a[0] == 0 || a[0] == 1);
 
   switch (cmd) {
-    case 'q': pending |= P_ALL; break;
-    case 'p': simRpm = (uint16_t)clampL(a[0], 0, 12000); break;
-    case 'v': simSpeed = (uint8_t)clampL(a[0], 0, 250); break;
+    case 'q': pending |= P_ALL; histSendIdx = 0; break;
+    case 'C':
+      if (a[0] > 1600000000LL) {
+        epochBase = (uint32_t)a[0] - millis() / 1000;
+        clockValid = true;
+        for (int i = 0; i < 4; i++)                // pirmā reize – skaitām no šodienas
+          if (cfg.svc[i].months && !cfg.svc[i].doneEpoch) { cfg.svc[i].doneEpoch = (uint32_t)a[0]; markDirty(); }
+        pending |= P_LIVE | P_SVC_ALL;
+      }
+      break;
+    case 'p': simRpm = (uint16_t)clampLL(a[0], 0, 12000); break;
+    case 'v': simSpeed = (uint8_t)clampLL(a[0], 0, 250); break;
     case 'k':
-      if (cfg.src == 0 && na) { addMeters((uint32_t)clampL(a[0], 0, 100000) * 1000); markDirty(); }
-      break;
-    case 'z':
-      if (na && a[0] >= 0 && a[0] < 3) { cfg.resetAtM[a[0]] = cfg.odoM; showSi(); markDirty(); pending |= P_SVC; }
-      break;
-    case 'i':
-      if (na == 2 && a[0] >= 0 && a[0] < 3) {
-        cfg.intervalKm[a[0]] = (uint16_t)clampL(a[1], 0, 60000);
-        showSi(); markDirty(); pending |= P_SVC;
-      }
-      break;
-    case 'T': cfg.siShow = a[0] ? 1 : 0; showSi(); markDirty(); pending |= P_MISC; break;
-    case 'e': cfg.shiftOn = a[0] ? 1 : 0; markDirty(); pending |= P_SHIFT; break;
-    case 'c':
-      if (a[0] == 4 || a[0] == 5 || a[0] == 6 || a[0] == 8 || a[0] == 10 || a[0] == 12) {
-        cfg.cyl = (uint8_t)a[0]; markDirty();
-      }
-      pending |= P_SHIFT;
-      break;
-    case 'd': cfg.dispMode = a[0] ? 1 : 0; markDirty(); pending |= P_SHIFT; break;
-    case 'u': cfg.midOn = a[0] ? 1 : 0; markDirty(); pending |= P_SHIFT; break;
-    case 'r':
-      if (na == 4) {
-        long s = clampL(a[0], 1000, 9000);
-        long x = clampL(a[2], s + 500, 9500);
-        long m = clampL(a[1], s + 100, x - 100);
-        long l = clampL(a[3], x, 9900);
-        cfg.startRpm = s; cfg.midRpm = m; cfg.maxRpm = x; cfg.limitRpm = l;
+      if (cfg.src == 0 && na) {
+        uint32_t m = (uint32_t)clampLL(a[0], 0, 100000) * 1000;
+        addMeters(m);
+        tripStartOdo += m;                 // pielikti km nav brauciens
         markDirty();
       }
-      pending |= P_SHIFT;
       break;
-    case 'h': cfg.blinkHz = (uint8_t)clampL(a[0], 1, 20); markDirty(); pending |= P_SHIFT; break;
-    case 'w': cfg.blinkMask = (uint16_t)(a[0] & ALL_LEDS); markDirty(); pending |= P_SHIFT; break;
-    case 'o': cfg.overMode = (uint8_t)clampL(a[0], 0, 2); markDirty(); pending |= P_SHIFT; break;
-    case 'b':
-      if (a[0] >= 1 && a[0] <= 5) { cfg.brightLvl = a[0] - 1; applyBrightness(); markDirty(); }
-      pending |= P_MISC;
-      break;
-    case 'B':
-      if (na == 2 && a[0] >= 1 && a[0] <= 5) {
-        cfg.brightPct[a[0] - 1] = (uint8_t)clampL(a[1], 1, 100);
-        applyBrightness(); markDirty();
+    case 'z':
+      if (slot) {
+        uint32_t e = (na >= 2 && a[1] > 0) ? (uint32_t)a[1] : nowEpoch();
+        cfg.svc[a[0]].doneOdoM = cfg.odoM;
+        cfg.svc[a[0]].doneEpoch = e;
+        addHistory(a[0] < 2 ? 100 + a[0] : cfg.svc[a[0]].type, e);
+        showSi(); markDirty(); pending |= P_SVC0 << a[0];
       }
+      break;
+    case 'i':
+      if (slot && na >= 2) {
+        cfg.svc[a[0]].km = (uint16_t)clampLL(a[1], 0, 60000);
+        if (na >= 3) cfg.svc[a[0]].months = (uint8_t)clampLL(a[2], 0, 60);
+        showSi(); markDirty(); pending |= P_SVC0 << a[0];
+      }
+      break;
+    case 'y':
+      if (na == 2 && (a[0] == 2 || a[0] == 3)) { cfg.svc[a[0]].type = (uint8_t)clampLL(a[1], 0, 250); markDirty(); pending |= P_SVC0 << a[0]; }
+      break;
+    case 'D':
+      if (slot && na == 2) { cfg.svc[a[0]].doneEpoch = (uint32_t)clampLL(a[1], 0, 0xFFFFFFFFLL); showSi(); markDirty(); pending |= P_SVC0 << a[0]; }
+      break;
+    case 'o': cfg.odoOffsetKm = (int32_t)(a[0] - cfg.odoM / 1000); markDirty(); pending |= P_MISC; break;
+    case 'T': cfg.siShow = a[0] ? 1 : 0; showSi(); markDirty(); pending |= P_MISC; break;
+    case 'Y': cfg.profile = (uint8_t)clampLL(a[0], 0, 2); markDirty(); pending |= P_GEAR; break;
+    case 'r':
+      if (prof && na == 4) {
+        Prof &P = cfg.prof[a[0]];
+        long long s = clampLL(a[1], 500, 9000);
+        long long h = clampLL(a[2], s + 300, 9500);
+        P.start = (uint16_t)s;
+        P.shift = (uint16_t)h;
+        P.limit = (uint16_t)clampLL(a[3], h, 9900);
+        markDirty();
+      }
+      pending |= P_GEAR;
+      break;
+    case 'l': if (prof && na == 2) { cfg.prof[a[0]].curve = (uint8_t)clampLL(a[1], 0, 2); markDirty(); } pending |= P_GEAR; break;
+    case 'f': cfg.fill = a[0] ? 1 : 0; markDirty(); pending |= P_GEAR; break;
+    case 's': cfg.style = (uint8_t)clampLL(a[0], 0, 2); markDirty(); pending |= P_GEAR; break;
+    case 't': cfg.tempo = (uint8_t)clampLL(a[0], 0, 2); markDirty(); pending |= P_GEAR; break;
+    case 'x': cfg.limiter = (uint8_t)clampLL(a[0], 0, 2); markDirty(); pending |= P_GEAR; break;
+    case 'g':
+      if (na == 2 && (a[1] == 4 || a[1] == 5 || a[1] == 6 || a[1] == 8 || a[1] == 10 || a[1] == 12)) {
+        cfg.engine = (uint8_t)clampLL(a[0], 0, 250); cfg.cyl = (uint8_t)a[1]; markDirty();
+      }
+      pending |= P_GEAR;
+      break;
+    case 'b':
+      if (na == 2) { cfg.dayPct = (uint8_t)clampLL(a[0], 1, 100); cfg.nightPct = (uint8_t)clampLL(a[1], 1, 100); markDirty(); }
       pending |= P_MISC;
       break;
-    case 'P': cfg.ppk = (uint16_t)clampL(a[0], 1, 60000); distRem = 0; markDirty(); pending |= P_MISC; break;
-    case 'S': cfg.src = a[0] ? 1 : 0; simRpm = 0; simSpeed = 0; markDirty(); pending |= P_MISC; break;
-    case 'a': anim = (uint8_t)clampL(a[0], 0, 5); animStart = millis(); pending |= P_LIVE; break;
+    case 'L': cfg.lightMode = (uint8_t)clampLL(a[0], 0, 2); markDirty(); pending |= P_MISC; break;
+    case 'A': cfg.bootAnim = (uint8_t)clampLL(a[0], 0, 3); markDirty(); pending |= P_MISC; break;
+    case 'a': if (a[0] >= 1 && a[0] <= 5) startAnim((uint8_t)a[0], 0); else endAnim(); break;
+    case 'P': cfg.ppk = (uint16_t)clampLL(a[0], 1, 60000); distRem = 0; markDirty(); pending |= P_MISC; break;
+    case 'I': cfg.src = a[0] ? 1 : 0; simRpm = 0; simSpeed = 0; markDirty(); pending |= P_MISC; break;
+    case 'j':
+      tripStartOdo = cfg.odoM; tripDriveMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; pending |= P_TRIP;
+      break;
     case 'W': saveNow(); break;
     default:
       Serial.printf("Nezināma komanda: %s\n", c);
@@ -554,49 +727,73 @@ void sendPkt(const void *pkt, size_t n) {
 
 // Katrā ciklā ne vairāk kā viena pakete – lai BLE rinda nepārpildās
 void publish() {
-  if (pending & P_SHIFT) {
-    pending &= ~P_SHIFT;
-    ShiftPkt k = { 'S', cfg.shiftOn, cfg.cyl, cfg.dispMode, cfg.startRpm, cfg.midRpm, cfg.midOn,
-                   cfg.maxRpm, cfg.limitRpm, cfg.blinkHz, cfg.blinkMask, cfg.overMode };
-    sendPkt(&k, sizeof(k));
-    return;
-  }
-  if (pending & P_SVC) {
-    pending &= ~P_SVC;
-    SvcPkt v;
-    v.t = 'V';
-    for (int i = 0; i < 3; i++) { v.km[i] = cfg.intervalKm[i]; v.resetAt[i] = cfg.resetAtM[i]; }
-    sendPkt(&v, sizeof(v));
+  if (pending & P_GEAR) {
+    pending &= ~P_GEAR;
+    GearPkt g = { 'G', cfg.profile, cfg.fill, cfg.style, cfg.tempo, cfg.limiter, cfg.engine, cfg.cyl,
+                  cfg.prof[0].start, cfg.prof[0].shift, cfg.prof[0].limit, cfg.prof[0].curve,
+                  cfg.prof[1].start, cfg.prof[1].shift, cfg.prof[1].curve };
+    sendPkt(&g, sizeof(g));
     return;
   }
   if (pending & P_MISC) {
     pending &= ~P_MISC;
-    MiscPkt m;
-    m.t = 'M';
-    memcpy(m.pct, cfg.brightPct, 5);
-    m.lvl = cfg.brightLvl;
-    m.ppk = cfg.ppk;
-    m.src = cfg.src;
-    m.siShow = cfg.siShow;
-    m.fw = FW_VER;
+    MiscPkt m = { 'M', cfg.dayPct, cfg.nightPct, cfg.lightMode, cfg.bootAnim, cfg.siShow,
+                  cfg.ppk, cfg.src, FW_VER, hist.count, cfg.odoOffsetKm };
     sendPkt(&m, sizeof(m));
     return;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (pending & (P_SVC0 << i)) {
+      pending &= ~(P_SVC0 << i);
+      SvcPkt v;
+      v.t = 'V';
+      v.idx = (uint8_t)i;
+      v.s = cfg.svc[i];
+      sendPkt(&v, sizeof(v));
+      return;
+    }
+  }
+  if (pending & P_HIST) {
+    if (histSendIdx >= hist.count) { pending &= ~P_HIST; histSendIdx = 0; }
+    else {
+      HistPkt h;
+      h.t = 'H';
+      h.idx = histSendIdx;
+      h.e = hist.e[(hist.head + HIST_N - 1 - histSendIdx) % HIST_N];
+      histSendIdx++;
+      sendPkt(&h, sizeof(h));
+      return;
+    }
+  }
+
+  uint32_t now = millis();
+  static uint32_t lastTrip = 0;
+  static TripPkt lastT = {};
+  if ((pending & P_TRIP) || now - lastTrip >= 1000) {
+    TripPkt T = { 'T', cfg.odoM - tripStartOdo, tripDriveMs / 1000, tripMaxRpm, tripMaxSpeed };
+    lastTrip = now;
+    if ((pending & P_TRIP) || memcmp(&T, &lastT, sizeof(T)) != 0) {
+      pending &= ~P_TRIP;
+      lastT = T;
+      sendPkt(&T, sizeof(T));
+      return;
+    }
   }
 
   static uint32_t lastLive = 0;
   static LivePkt lastPkt = {};
-  uint32_t now = millis();
   if (now - lastLive < 100) return;
   LivePkt L;
   L.t = 'L';
   L.anim = anim;
   L.leds = curLeds;
   L.rpm = curRpm;
-  L.speed = cfg.src ? inSpeed : simSpeed;
+  L.speed = srcSpeed;
   L.odoM = cfg.odoM;
-  L.flags = (cfg.src ? 1 : 0) | (dirty ? 2 : 0);
+  L.flags = (cfg.src ? 1 : 0) | (dirty ? 2 : 0) | (isNight() ? 4 : 0) | (clockValid ? 8 : 0) | (lightsOn ? 16 : 0);
   L.simSpeed = simSpeed;
   L.simRpm = simRpm;
+  L.pulses = rawPulses;
   if (!(pending & P_LIVE) && memcmp(&L, &lastPkt, sizeof(L)) == 0) return;
   pending &= ~P_LIVE;
   lastLive = now;
@@ -617,19 +814,22 @@ void setup() {
 
   pinMode(PIN_DIST, INPUT_PULLUP);
   pinMode(PIN_RPM, INPUT_PULLUP);
+  pinMode(PIN_LIGHTS, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_DIST), onDistPulse, FALLING);
   attachInterrupt(digitalPinToInterrupt(PIN_RPM), onRpmPulse, FALLING);
 
   prefs.begin("e30si", false);
   loadConfig();
-  applyBrightness();
+  tripStartOdo = cfg.odoM;
 
   cmdQueue = xQueueCreate(16, 24);
   setupBle();
 
-  anim = 1;                 // lampu tests pie palaišanas
-  animStart = millis();
-  siShowUntil = millis() + 12000;
+  static const uint8_t bootMap[4] = { 0, 1, 2, 4 };
+  static const uint16_t bootLen[4] = { 0, 0, 2240, 2600 };
+  uint8_t b = cfg.bootAnim < 4 ? cfg.bootAnim : 0;
+  if (bootMap[b]) startAnim(bootMap[b], bootLen[b]);
+  siShowUntil = millis() + 13000;
   Serial.printf("E30 SI v%d. Nobraukums %lu m. Komandu saraksts – faila sākumā.\n", FW_VER, (unsigned long)cfg.odoM);
 }
 
