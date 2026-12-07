@@ -1,6 +1,17 @@
 /*
-  E30 SI plate – programma v3 (maketplatei)
+  E30 SI plate – programma v4 (maketplatei)
   ESP32 + 74HC595 + 9 LED, vadība no telefona pa Bluetooth (BLE).
+
+  v4: drošība un izstrādes režīms
+    - Bluetooth tikai ar PIN (6 cipari, katrai platei savs; glabājas atmiņā,
+      redzams USB Serial Monitor pēc ieslēgšanas un uz plates uzlīmes).
+      Telefons tiek atcerēts (bonding), PIN jāievada tikai pirmo reizi.
+    - Jaunu telefonu var pievienot tikai 2 min pēc ieslēgšanas vai pēc
+      "Pievienot telefonu" no jau pievienota telefona. Kamēr neviena telefona
+      nav, var pievienot jebkurā brīdī. Līdz 3 telefoniem.
+    - Savienojumu bez PIN plate pārtrauc pēc 30 s.
+    - Izstrādes komandas (p v k I F) darbojas tikai, ja DEV_BUILD 1
+      (maketplate) vai no USB. Pārdošanas platēm DEV_BUILD 0.
 
   Vajag: Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x
   (jaunā BLE bibliotēka <BLE.h>). LED slēgums tāds pats kā LED testam.
@@ -31,9 +42,10 @@
   Iestatījumi un nobraukums glabājas ESP32 atmiņā: 2 s pēc pēdējās izmaiņas,
   nobraukums ik pēc 1 km, vēsture uzreiz.
 
-  Komandas (BLE CMD vai Serial Monitor, katra savā rindā):
+  Komandas (BLE CMD vai Serial Monitor, katra savā rindā). [dev] = tikai
+  DEV_BUILD 1 vai USB:
     q              nosūtīt visu              C1767000000   pulkstenis (unix s)
-    p5200 / v90    simulēti apgr. / km/h     k100          +100 km (tikai simulācijā)
+    p5200 / v90    [dev] simulēti apgr./km/h k100          [dev] +100 km (simulācijā)
     z0[,laiks]     serviss 0 izdarīts        i0,10000,12   intervāls km, mēneši
     y2,3           atgādinājuma veids        D2,laiks      pēdējās reizes datums
     o245300        auto odometra rādījums    T0/T1         SI vienmēr / pirmās 10 s
@@ -43,23 +55,43 @@
     x0/1/2         limitētājs                g6,6          dzinējs, cilindri
     b80,15         spilgtums diena,nakts %   L0/1/2        pēc gaismām / diena / nakts
     a0..a5         efekts (0 stop)           A0..3         ieslēgšanas animācija
-    P1000          impulsi uz km             I0/I1         avots: simulācija / panelis
+    P1000          impulsi uz km             I0/I1         [dev] avots: simulācija / panelis
     j              jauns brauciens           W             saglabāt tūlīt
+    w5200          rādīt indikatoru 1,5 s (tikai stāvot; w0 beigt)
+    Q              atvērt telefona pievienošanu uz 2 min
+    U              aizmirst visus telefonus  F             [dev] rūpnīcas iestatījumi
+
+  Tikai USB Serial Monitor:
+    #pin           parādīt PIN               #pin123456    iestatīt PIN
+    #pair          atvērt pievienošanu       #forget       aizmirst visus telefonus
 
   STATE paziņojumi (pirmais baits = tips, līdz 20 baitiem, little-endian):
     'L' dzīvie dati, 'T' brauciens, 'G' indikators, 'M' pārējais,
-    'V' viens serviss, 'H' viens vēstures ieraksts.
+    'V' viens serviss, 'H' viens vēstures ieraksts,
+    'X' drošība un plate (v4), 'E' noraidīta komanda (v4).
 */
 
 #include <Arduino.h>
 #include <BLE.h>
 #include <Preferences.h>
+#include <vector>
+#include <algorithm>
 
 #if ESP_ARDUINO_VERSION_MAJOR < 4
 #error "Šai programmai vajag esp32 kodolu 4.x (Boards Manager)"
 #endif
 
-#define FW_VER  3
+#define FW_VER  4
+#ifndef DEV_BUILD
+#define DEV_BUILD 1           // maketplate: 1 (simulācija u.c. no telefona); pārdošanas platēm 0
+#endif
+#ifndef PAIR_WINDOW_MS
+#define PAIR_WINDOW_MS  120000UL   // jauna telefona pievienošanas logs
+#endif
+#ifndef AUTH_TIMEOUT_MS
+#define AUTH_TIMEOUT_MS 30000UL    // savienojums bez PIN tiek pārtraukts
+#endif
+#define MAX_BONDS 3
 #define CFG_VER 3
 #define HIST_N  12
 #define MONTH_S 2629746UL     // vidējais mēnesis sekundēs
@@ -196,7 +228,23 @@ struct __attribute__((packed)) HistPkt {
   uint8_t  idx;             // 0 = jaunākais
   HistEntry e;
 };
+struct __attribute__((packed)) SecPkt {
+  char     t;               // 'X'
+  uint8_t  fw;
+  uint8_t  devBuild;        // 1 = izstrādes komandas atļautas no telefona
+  uint8_t  secure;          // 1 = Bluetooth tikai ar PIN
+  uint8_t  pairSec;         // atlikušās pievienošanas loga sekundes, 255 = atvērts līdz pirmajam telefonam
+  uint8_t  bonds, maxBonds;
+  uint16_t rejected;        // noraidītās komandas kopš ieslēgšanas
+  uint32_t uptime;          // s
+};
+struct __attribute__((packed)) ErrPkt {
+  char     t;               // 'E'
+  char     cmd;
+  uint8_t  code;            // 1 nezināma, 2 tikai izstrādei, 3 nepareizi dati, 4 telefonu limits
+};
 static_assert(sizeof(LivePkt) <= 20, "LivePkt");
+static_assert(sizeof(SecPkt) <= 20, "SecPkt");
 static_assert(sizeof(TripPkt) <= 20, "TripPkt");
 static_assert(sizeof(GearPkt) <= 20, "GearPkt");
 static_assert(sizeof(MiscPkt) <= 20, "MiscPkt");
@@ -205,14 +253,34 @@ static_assert(sizeof(HistPkt) <= 20, "HistPkt");
 
 enum : uint16_t {
   P_LIVE = 1, P_TRIP = 2, P_GEAR = 4, P_MISC = 8,
-  P_SVC0 = 16, P_SVC_ALL = 16 | 32 | 64 | 128, P_HIST = 256, P_ALL = 0x1FF
+  P_SVC0 = 16, P_SVC_ALL = 16 | 32 | 64 | 128, P_HIST = 256, P_SEC = 512, P_ERR = 1024,
+  P_ALL = 0x3FF               // viss, izņemot kļūdu
 };
 
 // ---------------------------------------------------------------- stāvoklis
 BLECharacteristic cmdChr;
 BLECharacteristic stateChr;
+BLEServer bleServer;
+BLESecurity bleSec;
 QueueHandle_t cmdQueue;
+QueueHandle_t authQueue;
 Preferences prefs;
+Preferences secPrefs;         // PIN atsevišķi – rūpnīcas iestatījumi to nedzēš
+
+// drošība
+struct AuthEvt { uint16_t handle; uint8_t ok; };
+uint32_t pinCode = 0;
+uint32_t pairUntil = 0;
+bool     pairWasOpen = false;
+std::vector<BTAddress> knownBonds;
+uint32_t dropAllAt = 0;
+bool     bleOk = false;
+uint16_t rejectedCmds = 0;
+char     errCmd = 0;
+uint8_t  errCode = 0;
+// priekšskatījums no lietotnes
+uint16_t previewRpm = 0;
+uint32_t previewUntil = 0;
 
 uint8_t  anim = 0;            // 0 nav, 1 LED pārbaude, 2 Knight Rider, 3 starta gaismas, 4 elpošana, 5 pārnesumu demo
 uint32_t animStart = 0, animLimit = 0, animRand = 0;
@@ -507,7 +575,10 @@ void render() {
   } else if (anim) {
     mask = effectMask(t);
   }
-  if (!anim) {
+  bool preview = previewUntil && (int32_t)(previewUntil - now) > 0 && srcSpeed == 0;
+  if (!anim && preview && pi >= 0) {
+    mask = shiftMask(previewRpm, pi);
+  } else if (!anim) {
     if (pi >= 0 && rpm >= cfg.prof[pi].start) mask = shiftMask(rpm, pi);
     else if (cfg.siShow == 0 || (int32_t)(siShowUntil - now) > 0) mask = siMask();
   }
@@ -538,6 +609,7 @@ void loadConfig() {
   if (prefs.getBytesLength("cfg") == sizeof(cfg)) {
     prefs.getBytes("cfg", &cfg, sizeof(cfg));
     if (cfg.ver == CFG_VER && cfg.cyl && cfg.ppk) {
+      if (!DEV_BUILD) cfg.src = 1;          // pārdošanas platei vienmēr panelis
       savedOdo = cfg.odoM;
       if (prefs.getBytesLength("hist") == sizeof(hist)) prefs.getBytes("hist", &hist, sizeof(hist));
       if (hist.head >= HIST_N || hist.count > HIST_N) memset(&hist, 0, sizeof(hist));
@@ -547,6 +619,7 @@ void loadConfig() {
   Serial.println("Iestatījumi nav atrasti – lieto noklusētos");
   prefs.clear();            // notīra arī vecās versijas datus
   setDefaults();
+  if (!DEV_BUILD) cfg.src = 1;
   saveNow();
 }
 
@@ -560,9 +633,43 @@ void addHistory(uint8_t what, uint32_t epoch) {
 }
 
 // ---------------------------------------------------------------- komandas
-void handleCmd(const char *c) {
+void reject(char cmd, uint8_t code) {
+  rejectedCmds++;
+  errCmd = cmd;
+  errCode = code;
+  pending |= P_ERR | P_SEC;
+  static const char *why[] = { "", "nezināma", "tikai izstrādei", "nepareizi dati", "telefonu limits" };
+  Serial.printf("Komanda noraidīta: %c (%s)\n", cmd, why[code < 5 ? code : 0]);
+}
+
+bool isDevCmd(char c) { return c && strchr("pvkIF", c) != nullptr; }
+bool pairOpen() { return knownBonds.empty() || (pairUntil && (int32_t)(pairUntil - millis()) > 0); }
+void openPairing() { pairUntil = millis() + PAIR_WINDOW_MS; pending |= P_SEC; Serial.println("Telefona pievienošana atvērta uz 2 min"); }
+void forgetPhones() {
+  BTStatus st = bleSec.deleteAllBonds();
+  knownBonds.clear();
+  dropAllAt = millis() + 400;              // ļaujam aiziet atbildei, tad atvienojam
+  pending |= P_SEC;
+  Serial.printf("Visi telefoni aizmirsti: %s\n", st ? "OK" : st.toString());
+}
+
+void factoryReset() {
+  prefs.clear();
+  setDefaults();
+  if (!DEV_BUILD) cfg.src = 1;
+  memset(&hist, 0, sizeof(hist));
+  saveHist();
+  saveNow();
+  tripStartOdo = 0; tripDriveMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0;
+  pending |= P_ALL;
+  Serial.println("Rūpnīcas iestatījumi atjaunoti (PIN un telefoni paliek)");
+}
+
+// usb = komanda no USB Serial Monitor (fiziska piekļuve), citādi no Bluetooth
+void handleCmd(const char *c, bool usb) {
   char cmd = c[0];
   if (!cmd) return;
+  if (isDevCmd(cmd) && !(DEV_BUILD || usb)) { reject(cmd, 2); return; }
   long long a[4] = { 0, 0, 0, 0 };
   int na = 0;
   const char *p = c + 1;
@@ -659,10 +766,35 @@ void handleCmd(const char *c) {
       tripStartOdo = cfg.odoM; tripDriveMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; pending |= P_TRIP;
       break;
     case 'W': saveNow(); break;
+    case 'w':
+      if (na && a[0] > 0) { previewRpm = (uint16_t)clampLL(a[0], 0, 12000); previewUntil = millis() + 1500; }
+      else previewUntil = 0;
+      break;
+    case 'Q': openPairing(); break;
+    case 'U': forgetPhones(); break;
+    case 'F': factoryReset(); break;
     default:
-      Serial.printf("Nezināma komanda: %s\n", c);
+      reject(cmd, 1);
       return;
   }
+}
+
+// Tikai no USB: PIN un telefoni
+void handleUsb(const char *c) {
+  if (!strcmp(c, "#pin")) { Serial.printf("Bluetooth PIN: %06lu\n", (unsigned long)pinCode); return; }
+  if (!strncmp(c, "#pin", 4)) {
+    long v = strtol(c + 4, nullptr, 10);
+    if (strlen(c + 4) == 6 && v >= 0 && v <= 999999) {
+      pinCode = (uint32_t)v;
+      secPrefs.putUInt("pin", pinCode);
+      bleSec.setStaticPassKey(pinCode);
+      Serial.printf("Jauns PIN %06lu – stāsies spēkā pēc pārstartēšanas\n", (unsigned long)pinCode);
+    } else Serial.println("PIN jābūt 6 cipariem, piem. #pin123456");
+    return;
+  }
+  if (!strcmp(c, "#pair")) { openPairing(); return; }
+  if (!strcmp(c, "#forget")) { forgetPhones(); return; }
+  Serial.println("USB komandas: #pin, #pin123456, #pair, #forget");
 }
 
 void readSerial() {
@@ -671,7 +803,7 @@ void readSerial() {
   while (Serial.available()) {
     char ch = Serial.read();
     if (ch == '\n' || ch == '\r') {
-      if (len) { buf[len] = 0; handleCmd(buf); len = 0; }
+      if (len) { buf[len] = 0; if (buf[0] == '#') handleUsb(buf); else handleCmd(buf, true); len = 0; }
     } else if (len < sizeof(buf) - 1) {
       buf[len++] = ch;
     }
@@ -679,22 +811,44 @@ void readSerial() {
 }
 
 // ---------------------------------------------------------------- Bluetooth
+void loadPin() {
+  secPrefs.begin("e30sec", false);
+  pinCode = secPrefs.getUInt("pin", 0xFFFFFFFF);
+  if (pinCode > 999999) {
+    pinCode = (uint32_t)random(100000, 1000000);   // aparatūras RNG, katrai platei savs
+    secPrefs.putUInt("pin", pinCode);
+  }
+  Serial.printf("Bluetooth PIN: %06lu\n", (unsigned long)pinCode);
+}
+
 void setupBle() {
   BTStatus s = BLE.begin("E30-SI");
   if (!s) { Serial.printf("BLE neizdevās: %s\n", s.toString()); return; }
 
-  BLEServer server = BLE.createServer();
-  server.onConnect([](BLEServer srv, const BLEConnInfo &conn) {
+  // PIN pārī savienošana: plate "rāda" PIN (uzlīme), telefons to ievada
+  bleSec = BLE.getSecurity();
+  bleSec.setStaticPassKey(pinCode);
+  bleSec.setIOCapability(BLEIOCapability::DisplayOnly);
+  bleSec.setAuthenticationMode(true, true, true);   // bonding, MITM, Secure Connections
+  bleSec.onAuthenticationComplete([](const BLEConnInfo &conn, bool ok) {
+    AuthEvt e = { conn.getHandle(), (uint8_t)(ok ? 1 : 0) };
+    xQueueSend(authQueue, &e, 0);                 // apstrādājam loop()
+  });
+  knownBonds = bleSec.getBondedDevices();
+
+  bleServer = BLE.createServer();
+  bleServer.onConnect([](BLEServer &srv, const BLEConnInfo &conn) {
     Serial.printf("Telefons pieslēdzās (MTU %d)\n", conn.getMTU());
   });
-  server.onDisconnect([](BLEServer srv, const BLEConnInfo &conn, uint8_t reason) {
-    Serial.println("Telefons atvienojās");
+  bleServer.onDisconnect([](BLEServer &srv, const BLEConnInfo &conn, uint8_t reason) {
+    Serial.printf("Telefons atvienojās (0x%02x)\n", reason);
     BLE.startAdvertising();
   });
 
-  BLEService svc = server.createService(SVC_UUID);
+  BLEService svc = bleServer.createService(SVC_UUID);
 
-  cmdChr = svc.createCharacteristic(CMD_UUID, BLEProperty::Write | BLEProperty::WriteNR, BLEPermission::WriteOpen);
+  // Abām īpašībām vajag PIN pārī savienotu (šifrētu) savienojumu
+  cmdChr = svc.createCharacteristic(CMD_UUID, BLEProperty::Write | BLEProperty::WriteNR, BLEPermission::WriteAuthenticated);
   cmdChr.setDescription("Komandas");
   cmdChr.onWrite([](BLECharacteristic &chr, const BLEConnInfo &conn) {
     char buf[24] = { 0 };
@@ -706,19 +860,71 @@ void setupBle() {
     xQueueSend(cmdQueue, buf, 0);       // izpildām loop(), nevis BLE uzdevumā
   });
 
-  stateChr = svc.createCharacteristic(STATE_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
+  stateChr = svc.createCharacteristic(STATE_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadAuthenticated);
   stateChr.setDescription("Stavoklis");
   uint8_t zero[20] = { 0 };
   zero[0] = 'L';
   stateChr.setValue(zero, sizeof(zero));
 
-  s = server.start();
+  s = bleServer.start();
   if (!s) { Serial.printf("Serveris neizdevās: %s\n", s.toString()); return; }
 
   BLEAdvertising adv = BLE.getAdvertising();
   adv.addServiceUUID(SVC_UUID);
   s = adv.start();
-  Serial.printf("Bluetooth: %s, nosaukums E30-SI\n", s ? "gatavs" : "kļūda");
+  bleOk = true;
+  Serial.printf("Bluetooth: %s, nosaukums E30-SI, telefoni %u/%d\n", s ? "gatavs" : "kļūda", (unsigned)knownBonds.size(), MAX_BONDS);
+}
+
+// Jaunus telefonus pieņem tikai pievienošanas logā; savienojumus bez PIN pārtrauc
+void checkSecurity() {
+  if (!bleOk) return;
+  uint32_t now = millis();
+  AuthEvt e;
+  while (xQueueReceive(authQueue, &e, 0) == pdTRUE) {
+    if (!e.ok) { Serial.println("Pārī savienošana neizdevās (nepareizs PIN?)"); continue; }
+    bool open = pairOpen();
+    for (const BTAddress &a : bleSec.getBondedDevices()) {
+      if (std::find(knownBonds.begin(), knownBonds.end(), a) != knownBonds.end()) continue;
+      if (open && knownBonds.size() < MAX_BONDS) {
+        knownBonds.push_back(a);
+        Serial.printf("Jauns telefons pievienots (%u/%d)\n", (unsigned)knownBonds.size(), MAX_BONDS);
+      } else {
+        bleSec.deleteBond(a);
+        bleServer.disconnect(e.handle);
+        if (open) reject('+', 4);
+        Serial.println(open ? "Jauns telefons noraidīts – telefonu limits" : "Jauns telefons noraidīts – pievienošanas logs slēgts");
+      }
+      pending |= P_SEC;
+    }
+  }
+
+  if (dropAllAt && (int32_t)(now - dropAllAt) >= 0) {
+    dropAllAt = 0;
+    for (const BLEConnInfo &c : bleServer.getConnections()) bleServer.disconnect(c.getHandle());
+    openPairing();                             // lai uzreiz var pievienot savu telefonu no jauna
+  }
+
+  static uint32_t lastChk = 0;
+  static uint16_t seenH[4] = { 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF };
+  static uint32_t seenT[4];
+  if (now - lastChk >= 1000) {
+    lastChk = now;
+    uint16_t nh[4] = { 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF };
+    uint32_t nt[4] = { 0 };
+    int n = 0;
+    for (const BLEConnInfo &c : bleServer.getConnections()) {
+      if (c.isEncrypted() || n >= 4) continue;
+      uint16_t h = c.getHandle();
+      uint32_t t = now;
+      for (int i = 0; i < 4; i++) if (seenH[i] == h) t = seenT[i];
+      if (now - t > AUTH_TIMEOUT_MS) { bleServer.disconnect(h); Serial.println("Savienojums bez PIN pārtraukts"); continue; }
+      nh[n] = h; nt[n] = t; n++;
+    }
+    memcpy(seenH, nh, sizeof(nh)); memcpy(seenT, nt, sizeof(nt));
+    bool open = pairOpen();
+    if (open != pairWasOpen) { pairWasOpen = open; pending |= P_SEC; }
+  }
 }
 
 void sendPkt(const void *pkt, size_t n) {
@@ -727,6 +933,21 @@ void sendPkt(const void *pkt, size_t n) {
 
 // Katrā ciklā ne vairāk kā viena pakete – lai BLE rinda nepārpildās
 void publish() {
+  if (pending & P_ERR) {
+    pending &= ~P_ERR;
+    ErrPkt e = { 'E', errCmd, errCode };
+    sendPkt(&e, sizeof(e));
+    return;
+  }
+  if (pending & P_SEC) {
+    pending &= ~P_SEC;
+    uint32_t now = millis();
+    uint32_t left = knownBonds.empty() ? 255 : (pairOpen() ? (pairUntil - now + 999) / 1000 : 0);
+    SecPkt x = { 'X', FW_VER, DEV_BUILD, 1, (uint8_t)(left > 255 ? 255 : left),
+                 (uint8_t)knownBonds.size(), MAX_BONDS, rejectedCmds, now / 1000 };
+    sendPkt(&x, sizeof(x));
+    return;
+  }
   if (pending & P_GEAR) {
     pending &= ~P_GEAR;
     GearPkt g = { 'G', cfg.profile, cfg.fill, cfg.style, cfg.tempo, cfg.limiter, cfg.engine, cfg.cyl,
@@ -821,22 +1042,27 @@ void setup() {
   prefs.begin("e30si", false);
   loadConfig();
   tripStartOdo = cfg.odoM;
+  loadPin();
 
   cmdQueue = xQueueCreate(16, 24);
+  authQueue = xQueueCreate(8, sizeof(AuthEvt));
   setupBle();
+  pairUntil = millis() + PAIR_WINDOW_MS;     // ieslēdzot var pievienot jaunu telefonu
+  pairWasOpen = true;
 
   static const uint8_t bootMap[4] = { 0, 1, 2, 4 };
   static const uint16_t bootLen[4] = { 0, 0, 2240, 2600 };
   uint8_t b = cfg.bootAnim < 4 ? cfg.bootAnim : 0;
   if (bootMap[b]) startAnim(bootMap[b], bootLen[b]);
   siShowUntil = millis() + 13000;
-  Serial.printf("E30 SI v%d. Nobraukums %lu m. Komandu saraksts – faila sākumā.\n", FW_VER, (unsigned long)cfg.odoM);
+  Serial.printf("E30 SI v%d%s. Nobraukums %lu m. Komandu saraksts – faila sākumā.\n", FW_VER, DEV_BUILD ? " (izstrādes)" : "", (unsigned long)cfg.odoM);
 }
 
 void loop() {
   char buf[24];
-  while (xQueueReceive(cmdQueue, buf, 0) == pdTRUE) handleCmd(buf);
+  while (xQueueReceive(cmdQueue, buf, 0) == pdTRUE) handleCmd(buf, false);
   readSerial();
+  checkSecurity();
   measureInputs();
   render();
   if (dirty && millis() - dirtyAt > 2000) saveNow();

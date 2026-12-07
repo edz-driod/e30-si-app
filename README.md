@@ -2,10 +2,17 @@
 
 Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) platei ar Bluetooth.
 
-- `index.html` – lietotne. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
-- `firmware/si_ble_app/` – ESP32 programma v3 (Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x).
+- `index.html` – lietotne v4. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
+- `firmware/si_ble_app/` – ESP32 programma v4 (Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x).
+- `DROSIBA.md` – drošība: kas izdarīts un kas vēl jādara pirms pārdošanas.
 
-## Cilnes
+## Pirmā savienošana (v4)
+
+1. Ielādē platē `si_ble_app.ino`, atver Serial Monitor (115200) un pieraksti `Bluetooth PIN: ……`.
+2. Lietotnē „Savienot”, izvēlies E30-SI un ievadi PIN. Telefons to atcerēsies.
+3. Vēl vienu telefonu var pievienot 2 min pēc ieslēgšanas vai ar „Pievienot vēl vienu telefonu” sadaļā Iestatījumi.
+
+## Cilnes lietotājam
 
 - **Auto** – E30 stila apgriezienu mērītājs ar adatu, servisa LED un uzrakstiem OIL SERVICE / INSPECTION,
   ātrums, odometrs un šī brauciena statistika.
@@ -14,11 +21,20 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
   vēsture ar datumiem un auto odometra km.
 - **Gaismas** – pārslēgšanas indikators ar profiliem Sports / Eko, apgriezienu skalu ar priekšskatījumu,
   līkni, signālu, tempu un limitētāju; dzinēja izvēle; dienas un nakts spilgtums (auto pēc gaismām);
-  efekti – LED pārbaude, Knight Rider, starta gaismas, elpošana, pārnesumu demo; animācija, ieslēdzot aizdedzi.
-- **Darbnīca** – signālu avots (simulācija / panelis), simulācija, ieeju diagnostika,
-  impulsu uz km kalibrēšana braucienā ar telefona GPS, plates informācija.
+  efekti; animācija, ieslēdzot aizdedzi.
+- **Iestatījumi** – telefoni un drošība, kalibrēšana (impulsi uz km, arī ar telefona GPS), par lietotni.
 
-Izmaiņas tiek nosūtītas uzreiz; plate tās saglabā 2 s pēc pēdējās izmaiņas.
+## Izstrādātāja režīms
+
+Iestatījumos 7 reizes pieskaries rindai „Lietotne v4.0”. Parādās cilne **Dev** un augšā poga **DEV**.
+
+- **DEV** poga pārslēdz lietotāja skatu – tieši to, ko redz pircējs.
+- **Demo plate** – virtuāla plate pārlūkā, lai lietotni pieslīpētu bez ESP32.
+- Signālu avots, simulācija, ieejas, komandu rinda un Bluetooth žurnāls.
+- **Funkcijas** – katrai funkcijai norādīts, vai to redz lietotājs. Jaunas funkcijas sākumā ir `dev`
+  (redzamas tikai ar violetu svītrotu malu), kad gatavas – `FEATURES` sarakstā `index.html` nomaini uz `user`.
+
+Plates programmā izstrādes komandas atļauj `DEV_BUILD 1` (maketplatei). Pārdošanas platēm kompilē ar `DEV_BUILD 0`.
 
 ## Servisa LED
 
