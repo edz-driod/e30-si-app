@@ -1,6 +1,17 @@
 /*
-  E30 SI plate – programma v4 (maketplatei)
+  E30 SI plate – programma v5 (maketplatei)
   ESP32 + 74HC595 + 9 LED, vadība no telefona pa Bluetooth (BLE).
+
+  v5: dzesēšanas šķidruma temperatūra un braucienu žurnāls
+    - Temperatūra no paneļa devēja līnijas (ST1 14) caur dalītāju 100k/22k.
+      Maketplatē GPIO34 (var pieslēgt potenciometru 3,3 V–GND), jaunajā platē GPIO2.
+      Kalibrē lietotnē ar līdz 4 punktiem (spriegums → °C).
+    - Brīdinājums (noklus. 105 °C): lēni mirgo 3 sarkanie LED. Trauksme
+      (noklus. 112 °C): visa josla dubultzibšņos, svarīgāk par visu. Atslēdzas 3 °C zemāk.
+    - Braucienu žurnāls: pēdējie 200 braucieni LittleFS failā /trips.bin
+      (Arduino IDE: Partition Scheme ar SPIFFS, noklusētā der). Brauciens sākas,
+      kad auto kustas vai dzinējs griežas; beidzas pēc 5 min stāvēšanas ar
+      izslēgtu dzinēju (jaunajā platē – izslēdzot aizdedzi) vai ar komandu j.
 
   v4: drošība un izstrādes režīms
     - Bluetooth tikai ar PIN (6 cipari, katrai platei savs; glabājas atmiņā,
@@ -58,6 +69,11 @@
     P1000          impulsi uz km             I0/I1         [dev] avots: simulācija / panelis
     j              jauns brauciens           W             saglabāt tūlīt
     w5200          rādīt indikatoru 1,5 s (tikai stāvot; w0 beigt)
+    c3410,92       kalibrēšanas punkts: devēja līnija mV, °C (aizstāj tuvu esošu)
+    c1             dzēst 2. punktu (indekss)   c   dzēst visus punktus
+    e105,112,1     brīdinājums °C, trauksme °C, rādīt uz LED 0/1
+    u3400          [dev] simulētais devēja spriegums, mV
+    h12            sūtīt braucienus, kuru numurs > 12
     Q              atvērt telefona pievienošanu uz 2 min
     U              aizmirst visus telefonus  F             [dev] rūpnīcas iestatījumi
 
@@ -68,7 +84,8 @@
   STATE paziņojumi (pirmais baits = tips, līdz 20 baitiem, little-endian):
     'L' dzīvie dati, 'T' brauciens, 'G' indikators, 'M' pārējais,
     'V' viens serviss, 'H' viens vēstures ieraksts,
-    'X' drošība un plate (v4), 'E' noraidīta komanda (v4).
+    'X' drošība un plate (v4), 'E' noraidīta komanda (v4),
+    'K' temperatūra (v5), 'Z' kalibrēšanas punkti (v5), 'R' viens brauciens (v5).
 */
 
 #include <Arduino.h>
@@ -76,12 +93,13 @@
 #include <Preferences.h>
 #include <vector>
 #include <algorithm>
+#include <LittleFS.h>
 
 #if ESP_ARDUINO_VERSION_MAJOR < 4
 #error "Šai programmai vajag esp32 kodolu 4.x (Boards Manager)"
 #endif
 
-#define FW_VER  4
+#define FW_VER  5
 #ifndef DEV_BUILD
 #define DEV_BUILD 1           // maketplate: 1 (simulācija u.c. no telefona); pārdošanas platēm 0
 #endif
@@ -92,6 +110,11 @@
 #define AUTH_TIMEOUT_MS 30000UL    // savienojums bez PIN tiek pārtraukts
 #endif
 #define MAX_BONDS 3
+#define MAX_CAL   4
+#define TRIP_N    200               // braucieni platē (riņķī)
+#ifndef TRIP_END_MS
+#define TRIP_END_MS 300000UL        // 5 min stāvot ar izslēgtu dzinēju = brauciena beigas
+#endif
 #define CFG_VER 3
 #define HIST_N  12
 #define MONTH_S 2629746UL     // vidējais mēnesis sekundēs
@@ -106,6 +129,12 @@ const int PIN_LED9   = 18;
 const int PIN_DIST   = 33;
 const int PIN_RPM    = 32;
 const int PIN_LIGHTS = 27;
+#if CONFIG_IDF_TARGET_ESP32S3
+const int PIN_TEMP   = 2;     // jaunā SI plate: TEMP_ADC (ST1 14 caur 100k/22k)
+#else
+const int PIN_TEMP   = 34;    // maketplate: ADC1, tikai ieeja
+#endif
+const float TEMP_DIV = (100.0f + 22.0f) / 22.0f;   // dalītājs uz plates
 
 static const BLEUUID SVC_UUID  ("e30a0001-0000-4b1d-9c2a-e30515b00001");
 static const BLEUUID CMD_UUID  ("e30a0002-0000-4b1d-9c2a-e30515b00001");
@@ -202,6 +231,7 @@ struct __attribute__((packed)) TripPkt {
   uint32_t driveSec;
   uint16_t maxRpm;
   uint8_t  maxSpeed;
+  uint8_t  maxTemp;         // v5: °C + 40, 0 = nav
 };
 struct __attribute__((packed)) GearPkt {
   char     t;               // 'G'
@@ -237,7 +267,38 @@ struct __attribute__((packed)) SecPkt {
   uint8_t  bonds, maxBonds;
   uint16_t rejected;        // noraidītās komandas kopš ieslēgšanas
   uint32_t uptime;          // s
+  uint32_t logId;           // v5: braucienu žurnāla id (nejaušs; jauns pēc rūpnīcas iestatījumiem)
+  uint16_t lastTrip;        // v5: pēdējā brauciena numurs
 };
+struct __attribute__((packed)) TempPkt {
+  char     t;               // 'K'
+  int16_t  c10;             // °C × 10, INT16_MIN = nezināma
+  uint16_t mv;              // devēja līnijas spriegums, mV
+  uint8_t  state;           // 0 normāli, 1 brīdinājums, 2 trauksme
+  uint8_t  fault;           // 0 nav, 1 īsslēgums, 2 nav devēja / signāla
+  uint8_t  n;               // kalibrēšanas punkti
+  uint8_t  warn, alarm, led;
+};
+struct __attribute__((packed)) TCal { uint16_t mv; int16_t c; };
+struct __attribute__((packed)) CalPkt {
+  char     t;               // 'Z'
+  uint8_t  n;
+  TCal     pt[MAX_CAL];
+};
+struct __attribute__((packed)) TripRec {
+  uint16_t seq;             // 1.., 0 = tukšs
+  uint32_t epoch;           // sākums, 0 = nezināms
+  uint8_t  m[3];            // attālums, m
+  uint16_t driveSec;        // laiks kustībā
+  uint8_t  idleMin;         // stāvot ar ieslēgtu dzinēju/aizdedzi, min
+  uint8_t  maxSpeed;        // km/h
+  uint8_t  maxRpm50;        // apgr./min ÷ 50
+  uint8_t  maxTemp;         // °C + 40, 0 = nav
+  uint8_t  minVbat;         // 0,1 V, 0 = nav
+  uint16_t fuel10ml;        // 10 ml, 0 = nav
+  uint8_t  flags;           // 1 brīdinājums, 2 trauksme, 4 brauciens turpinās
+};
+struct __attribute__((packed)) TripRecPkt { char t; TripRec r; };   // 'R'
 struct __attribute__((packed)) ErrPkt {
   char     t;               // 'E'
   char     cmd;
@@ -245,6 +306,10 @@ struct __attribute__((packed)) ErrPkt {
 };
 static_assert(sizeof(LivePkt) <= 20, "LivePkt");
 static_assert(sizeof(SecPkt) <= 20, "SecPkt");
+static_assert(sizeof(TempPkt) <= 20, "TempPkt");
+static_assert(sizeof(CalPkt) <= 20, "CalPkt");
+static_assert(sizeof(TripRec) == 19, "TripRec");
+static_assert(sizeof(TripRecPkt) == 20, "TripRecPkt");
 static_assert(sizeof(TripPkt) <= 20, "TripPkt");
 static_assert(sizeof(GearPkt) <= 20, "GearPkt");
 static_assert(sizeof(MiscPkt) <= 20, "MiscPkt");
@@ -254,7 +319,8 @@ static_assert(sizeof(HistPkt) <= 20, "HistPkt");
 enum : uint16_t {
   P_LIVE = 1, P_TRIP = 2, P_GEAR = 4, P_MISC = 8,
   P_SVC0 = 16, P_SVC_ALL = 16 | 32 | 64 | 128, P_HIST = 256, P_SEC = 512, P_ERR = 1024,
-  P_ALL = 0x3FF               // viss, izņemot kļūdu
+  P_TEMP = 2048, P_CAL = 4096, P_TRIPS = 8192,
+  P_ALL = 0x3FF | P_TEMP | P_CAL   // viss, izņemot kļūdu un braucienu sūtīšanu
 };
 
 // ---------------------------------------------------------------- stāvoklis
@@ -311,6 +377,203 @@ long long clampLL(long long v, long long lo, long long hi) { return v < lo ? lo 
 uint32_t nowEpoch() { return clockValid ? epochBase + millis() / 1000 : 0; }
 void markDirty() { dirty = true; dirtyAt = millis(); pending |= P_LIVE; }
 void showSi() { siShowUntil = millis() + 10000; }
+
+// ---------------------------------------------------------------- temperatūra
+struct __attribute__((packed)) TempCfg {
+  uint8_t ver;              // 1
+  uint8_t n;                // kalibrēšanas punkti (kārtoti pēc mV)
+  TCal    pt[MAX_CAL];
+  uint8_t warn, alarm;      // °C
+  uint8_t led;              // 1 = brīdinājumi uz LED joslas
+};
+TempCfg  tcfg;
+float    tempMv = -1;         // filtrēts devēja līnijas spriegums, mV (-1 = vēl nav)
+uint16_t simTempMv = 0;       // [dev] simulācijā
+int16_t  tempC10 = INT16_MIN; // °C × 10
+uint8_t  tState = 0, tFault = 2;
+
+void tempDefaults() {
+  memset(&tcfg, 0, sizeof(tcfg));
+  tcfg.ver = 1; tcfg.warn = 105; tcfg.alarm = 112; tcfg.led = 1;
+}
+void saveTemp() { prefs.putBytes("tcfg", &tcfg, sizeof(tcfg)); }
+void loadTemp() {
+  if (prefs.getBytesLength("tcfg") == sizeof(tcfg)) prefs.getBytes("tcfg", &tcfg, sizeof(tcfg));
+  if (tcfg.ver != 1 || tcfg.n > MAX_CAL || tcfg.alarm <= tcfg.warn) tempDefaults();
+}
+void sortCal() {
+  std::sort(tcfg.pt, tcfg.pt + tcfg.n, [](const TCal &a, const TCal &b) { return a.mv < b.mv; });
+}
+// spriegums → °C ×10 pa kalibrēšanas punktiem (lineāri starp tiem, ārpus – pēc tuvākā posma)
+int16_t mvToC10(float mv) {
+  if (tcfg.n < 2) return INT16_MIN;
+  int i = 0;
+  while (i < tcfg.n - 2 && mv > tcfg.pt[i + 1].mv) i++;
+  const TCal &a = tcfg.pt[i], &b = tcfg.pt[i + 1];
+  if (b.mv == a.mv) return INT16_MIN;
+  float c = a.c + (b.c - a.c) * (mv - a.mv) / (float)(b.mv - a.mv);
+  if (c < -40) c = -40;
+  if (c > 150) c = 150;
+  return (int16_t)lroundf(c * 10);
+}
+void measureTemp() {
+  static uint32_t last = 0;
+  uint32_t now = millis();
+  if (now - last < 100) return;
+  last = now;
+  float mv;
+  if (cfg.src == 1) mv = analogReadMilliVolts(PIN_TEMP) * TEMP_DIV;
+  else mv = simTempMv;
+  tempMv = tempMv < 0 ? mv : tempMv + (mv - tempMv) * 0.2f;
+  uint8_t f = 0;
+  if (cfg.src == 0 && simTempMv == 0) f = 2;              // simulācijā nav iestatīts
+  else if (tempMv < 150) f = 1;                           // līnija pie masas
+  else if (tempMv > 11000) f = 2;                         // devējs atvienots
+  int16_t c10 = f ? INT16_MIN : mvToC10(tempMv);
+  uint8_t st = 0;
+  if (c10 != INT16_MIN) {
+    int c = c10 / 10;
+    if (c >= tcfg.alarm || (tState == 2 && c > tcfg.alarm - 3)) st = 2;
+    else if (c >= tcfg.warn || (tState >= 1 && c > tcfg.warn - 3)) st = 1;
+  }
+  if (st != tState || f != tFault) pending |= P_TEMP;
+  tFault = f; tState = st; tempC10 = c10;
+}
+uint8_t tempByte() { return tempC10 == INT16_MIN ? 0 : (uint8_t)constrain(tempC10 / 10 + 40, 1, 255); }
+
+// ---------------------------------------------------------------- braucienu žurnāls
+// /trips.bin: galvene (4 B 'E3TR' + 4 B žurnāla id) + TRIP_N ieraksti riņķī; vieta = (seq-1) % TRIP_N
+const char *TRIP_FILE = "/trips.bin";
+bool     tripsOk = false;
+uint32_t logId = 0;
+uint16_t lastSeq = 0;
+bool     tripOpen = false;
+TripRec  cur;
+uint32_t tripStartMs = 0, tripEndOdo = 0, tripIdleMs = 0, stillSince = 0, tripCkOdo = 0, tripCkMs = 0;
+uint8_t  tripMaxTemp = 0, tripFlags = 0;
+uint16_t syncNext = 0;                 // nākamais sūtāmais brauciens (0 = nesūta)
+struct NoClock { uint16_t seq; uint32_t startMs; };
+NoClock  noClock[8];                   // šīs ieslēgšanas braucieni bez datuma – labosim, kad telefons iedos laiku
+uint8_t  noClockN = 0;
+
+bool tripIo(uint16_t seq, TripRec *r, bool write) {
+  if (!tripsOk || !seq) return false;
+  File f = LittleFS.open(TRIP_FILE, write ? "r+" : "r");
+  if (!f) return false;
+  bool ok = f.seek(8 + (uint32_t)((seq - 1) % TRIP_N) * sizeof(TripRec));
+  if (ok) ok = write ? f.write((const uint8_t *)r, sizeof(TripRec)) == sizeof(TripRec)
+                     : f.read((uint8_t *)r, sizeof(TripRec)) == sizeof(TripRec);
+  f.close();
+  return ok && (write || r->seq == seq);
+}
+void tripsCreate() {
+  File f = LittleFS.open(TRIP_FILE, "w");
+  if (!f) return;
+  logId = (uint32_t)random(1, 0x7FFFFFFF);
+  uint8_t hdr[8] = { 'E', '3', 'T', 'R' };
+  memcpy(hdr + 4, &logId, 4);
+  f.write(hdr, 8);
+  uint8_t zero[sizeof(TripRec)] = { 0 };
+  for (int i = 0; i < TRIP_N; i++) f.write(zero, sizeof(zero));
+  f.close();
+  lastSeq = 0;
+}
+void tripsBegin() {
+  tripsOk = LittleFS.begin(true);
+  if (!tripsOk) { Serial.println("LittleFS nav – braucienu žurnāls izslēgts (Partition Scheme ar SPIFFS?)"); return; }
+  File f = LittleFS.open(TRIP_FILE, "r");
+  uint8_t hdr[8] = { 0 };
+  bool good = f && f.size() == 8 + TRIP_N * sizeof(TripRec) && f.read(hdr, 8) == 8 && !memcmp(hdr, "E3TR", 4);
+  if (good) {
+    memcpy(&logId, hdr + 4, 4);
+    TripRec r;
+    for (int i = 0; i < TRIP_N; i++)
+      if (f.read((uint8_t *)&r, sizeof(r)) == sizeof(r) && r.seq && (uint16_t)(r.seq - lastSeq) < 0x8000) lastSeq = r.seq;
+  }
+  if (f) f.close();
+  if (!good) tripsCreate();
+  Serial.printf("Braucienu žurnāls: %u braucieni (id %08lx)\n", lastSeq, (unsigned long)logId);
+}
+
+void tripFill() {
+  uint32_t m = (tripOpen ? cfg.odoM : tripEndOdo) - tripStartOdo;
+  if (m > 0xFFFFFF) m = 0xFFFFFF;
+  cur.m[0] = m & 0xFF; cur.m[1] = (m >> 8) & 0xFF; cur.m[2] = (m >> 16) & 0xFF;
+  cur.driveSec = (uint16_t)std::min<uint32_t>(tripDriveMs / 1000, 0xFFFF);
+  cur.idleMin = (uint8_t)std::min<uint32_t>(tripIdleMs / 60000, 255);
+  cur.maxSpeed = tripMaxSpeed;
+  cur.maxRpm50 = (uint8_t)std::min<uint32_t>((tripMaxRpm + 25) / 50, 255);
+  cur.maxTemp = tripMaxTemp;
+  cur.minVbat = 0;          // jaunajā platē – akumulatora spriegums
+  cur.fuel10ml = 0;         // vēlāk – sprauslas signāls
+  cur.flags = tripFlags | (tripOpen ? 4 : 0);
+}
+bool tripWorthy() { return (cfg.odoM - tripStartOdo) >= 200 || tripDriveMs >= 60000; }
+void tripSave() {
+  tripFill();
+  if (tripIo(cur.seq, &cur, true)) {
+    if (cur.seq != lastSeq) { lastSeq = cur.seq; }
+    pending |= P_SEC;
+  }
+  tripCkOdo = cfg.odoM; tripCkMs = millis();
+}
+void tripStart() {
+  tripOpen = true;
+  memset(&cur, 0, sizeof(cur));
+  cur.seq = (uint16_t)(lastSeq + 1);
+  if (!cur.seq) cur.seq = 1;
+  cur.epoch = nowEpoch();
+  tripStartMs = millis();
+  if (!cur.epoch && noClockN < 8) noClock[noClockN++] = { cur.seq, tripStartMs };
+  tripStartOdo = tripEndOdo = tripCkOdo = cfg.odoM;
+  tripDriveMs = tripIdleMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; tripMaxTemp = 0; tripFlags = 0;
+  tripCkMs = tripStartMs;
+  pending |= P_TRIP;
+}
+// idleTail = cik ms no beigām bija tikai gaidīšana (nepieskaita stāvēšanai)
+void tripClose(uint32_t idleTail) {
+  if (!tripOpen) return;
+  tripIdleMs = tripIdleMs > idleTail ? tripIdleMs - idleTail : 0;
+  bool keep = tripWorthy() || cur.seq == lastSeq;     // īsu neieraksta, ja vēl nav ierakstīts
+  tripEndOdo = cfg.odoM;
+  tripOpen = false;
+  if (keep) { tripSave(); syncNext = cur.seq; pending |= P_TRIPS; }   // gala ierakstu uzreiz uz telefonu
+  pending |= P_TRIP;
+  Serial.printf("Brauciens %u %s\n", cur.seq, keep ? "saglabāts" : "par īsu – neieraksta");
+}
+// izsauc ik ciklu ar dt ms
+void tripUpdate(uint32_t dt) {
+  uint32_t now = millis();
+  bool moving = srcSpeed > 0, engine = srcRpm > 400;
+  if (!tripOpen) {
+    if (moving || engine) tripStart();
+    else return;
+  }
+  if (moving || engine) stillSince = 0;
+  else if (!stillSince) stillSince = now;
+  if (moving) tripDriveMs += dt; else tripIdleMs += dt;
+  if (srcRpm > tripMaxRpm) tripMaxRpm = srcRpm;
+  if (srcSpeed > tripMaxSpeed) tripMaxSpeed = srcSpeed;
+  uint8_t tb = tempByte();
+  if (tb > tripMaxTemp) tripMaxTemp = tb;
+  if (tState == 1) tripFlags |= 1;
+  if (tState == 2) tripFlags |= 2;
+  if (stillSince && now - stillSince >= TRIP_END_MS) { tripClose(now - stillSince); stillSince = 0; return; }
+  // starpsaglabāšana, lai, pazūdot strāvai, nepazūd viss brauciens
+  if (tripWorthy() && (cfg.odoM - tripCkOdo >= 2000 || now - tripCkMs >= 300000UL || cur.seq != lastSeq)) tripSave();
+}
+// telefons iedeva pulksteni: salabojam šīs ieslēgšanas braucienus bez datuma
+void tripFixClock(uint32_t epochBaseNow) {
+  if (tripOpen && !cur.epoch) cur.epoch = epochBaseNow + tripStartMs / 1000;
+  for (int i = 0; i < noClockN; i++) {
+    TripRec r;
+    if (tripIo(noClock[i].seq, &r, false) && !r.epoch) {
+      r.epoch = epochBaseNow + noClock[i].startMs / 1000;
+      tripIo(r.seq, &r, true);
+    }
+  }
+  noClockN = 0;
+}
 
 // ---------------------------------------------------------------- ieejas (pārtraukumi)
 portMUX_TYPE isrMux = portMUX_INITIALIZER_UNLOCKED;
@@ -398,10 +661,7 @@ void measureInputs() {
   srcRpm = cfg.src ? inRpm : simRpm;
   srcSpeed = cfg.src ? inSpeed : simSpeed;
 
-  // Brauciens
-  if (srcSpeed > 0 || srcRpm > 400) tripDriveMs += dts;
-  if (srcRpm > tripMaxRpm) tripMaxRpm = srcRpm;
-  if (srcSpeed > tripMaxSpeed) tripMaxSpeed = srcSpeed;
+  tripUpdate(dts);
 }
 
 // ---------------------------------------------------------------- servisi
@@ -576,14 +836,22 @@ void render() {
     mask = effectMask(t);
   }
   bool preview = previewUntil && (int32_t)(previewUntil - now) > 0 && srcSpeed == 0;
+  bool shiftOn = false;
   if (!anim && preview && pi >= 0) {
     mask = shiftMask(previewRpm, pi);
+    shiftOn = true;
   } else if (!anim) {
-    if (pi >= 0 && rpm >= cfg.prof[pi].start) mask = shiftMask(rpm, pi);
+    if (pi >= 0 && rpm >= cfg.prof[pi].start) { mask = shiftMask(rpm, pi); shiftOn = true; }
     else if (cfg.siShow == 0 || (int32_t)(siShowUntil - now) > 0) mask = siMask();
   }
 
+  // temperatūra: trauksme svarīgāka par visu, brīdinājums aizstāj servisa rādījumu
+  bool tAlarm = tState == 2 && tcfg.led, tWarn = tState == 1 && tcfg.led;
+  if (tAlarm) { uint32_t ph = now % 1000; mask = (ph < 110 || (ph >= 220 && ph < 330)) ? ALL_LEDS : 0; }
+  else if (tWarn && !anim && !shiftOn) mask = ((now / 600) % 2) ? RED_LEDS : 0;
+
   uint32_t duty = (uint32_t)(isNight() ? cfg.nightPct : cfg.dayPct) * 256 / 100;
+  if (tAlarm && duty < 154) duty = 154;      // trauksmi rāda vismaz 60 % spilgti
   if (anim == 4) {
     float ph = (t % 2600) / 2600.0f;
     duty = (uint32_t)(duty * (0.5f - 0.5f * cosf(ph * 6.2832f)));
@@ -642,7 +910,7 @@ void reject(char cmd, uint8_t code) {
   Serial.printf("Komanda noraidīta: %c (%s)\n", cmd, why[code < 5 ? code : 0]);
 }
 
-bool isDevCmd(char c) { return c && strchr("pvkIF", c) != nullptr; }
+bool isDevCmd(char c) { return c && strchr("pvkIFu", c) != nullptr; }
 bool pairOpen() { return knownBonds.empty() || (pairUntil && (int32_t)(pairUntil - millis()) > 0); }
 void openPairing() { pairUntil = millis() + PAIR_WINDOW_MS; pending |= P_SEC; Serial.println("Telefona pievienošana atvērta uz 2 min"); }
 void forgetPhones() {
@@ -656,11 +924,15 @@ void forgetPhones() {
 void factoryReset() {
   prefs.clear();
   setDefaults();
+  tempDefaults();
+  saveTemp();
+  tripOpen = false;
+  if (tripsOk) tripsCreate();          // jauns žurnāla id – telefons sāks jaunu vēsturi
   if (!DEV_BUILD) cfg.src = 1;
   memset(&hist, 0, sizeof(hist));
   saveHist();
   saveNow();
-  tripStartOdo = 0; tripDriveMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0;
+  tripStartOdo = tripEndOdo = 0; tripDriveMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; tripMaxTemp = 0;
   pending |= P_ALL;
   Serial.println("Rūpnīcas iestatījumi atjaunoti (PIN un telefoni paliek)");
 }
@@ -690,6 +962,7 @@ void handleCmd(const char *c, bool usb) {
       if (a[0] > 1600000000LL) {
         epochBase = (uint32_t)a[0] - millis() / 1000;
         clockValid = true;
+        tripFixClock(epochBase);
         for (int i = 0; i < 4; i++)                // pirmā reize – skaitām no šodienas
           if (cfg.svc[i].months && !cfg.svc[i].doneEpoch) { cfg.svc[i].doneEpoch = (uint32_t)a[0]; markDirty(); }
         pending |= P_LIVE | P_SVC_ALL;
@@ -702,6 +975,7 @@ void handleCmd(const char *c, bool usb) {
         uint32_t m = (uint32_t)clampLL(a[0], 0, 100000) * 1000;
         addMeters(m);
         tripStartOdo += m;                 // pielikti km nav brauciens
+        tripCkOdo += m;
         markDirty();
       }
       break;
@@ -762,8 +1036,44 @@ void handleCmd(const char *c, bool usb) {
     case 'a': if (a[0] >= 1 && a[0] <= 5) startAnim((uint8_t)a[0], 0); else endAnim(); break;
     case 'P': cfg.ppk = (uint16_t)clampLL(a[0], 1, 60000); distRem = 0; markDirty(); pending |= P_MISC; break;
     case 'I': cfg.src = a[0] ? 1 : 0; simRpm = 0; simSpeed = 0; markDirty(); pending |= P_MISC; break;
-    case 'j':
-      tripStartOdo = cfg.odoM; tripDriveMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; pending |= P_TRIP;
+    case 'j':                              // beigt braucienu (ieraksta žurnālā) un sākt no jauna
+      tripClose(0);
+      tripStartOdo = tripEndOdo = cfg.odoM; tripDriveMs = tripIdleMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; tripMaxTemp = 0;
+      stillSince = 0;
+      pending |= P_TRIP;
+      break;
+    case 'c':
+      if (na == 0) { tcfg.n = 0; }
+      else if (na == 1) {
+        if (a[0] >= 0 && a[0] < tcfg.n) { for (int k = a[0]; k < tcfg.n - 1; k++) tcfg.pt[k] = tcfg.pt[k + 1]; tcfg.n--; }
+      } else if (a[0] >= 1 && a[0] <= 20000 && a[1] >= -40 && a[1] <= 150) {
+        int k = 0;
+        while (k < tcfg.n && llabs((long long)tcfg.pt[k].mv - a[0]) > 100) k++;   // tuvu esošu aizstāj
+        if (k == tcfg.n) {
+          if (tcfg.n == MAX_CAL) { reject(cmd, 3); return; }
+          tcfg.n++;
+        }
+        tcfg.pt[k] = { (uint16_t)a[0], (int16_t)a[1] };
+        sortCal();
+      } else { reject(cmd, 3); return; }
+      saveTemp(); pending |= P_CAL | P_TEMP;
+      break;
+    case 'e':
+      if (na == 3 && a[0] >= 60 && a[0] <= 130 && a[1] > a[0] && a[1] <= 140) {
+        tcfg.warn = (uint8_t)a[0]; tcfg.alarm = (uint8_t)a[1]; tcfg.led = a[2] ? 1 : 0;
+        saveTemp(); pending |= P_TEMP;
+      } else reject(cmd, 3);
+      break;
+    case 'u': simTempMv = (uint16_t)clampLL(a[0], 0, 20000); pending |= P_TEMP; break;
+    case 'h':
+      if (lastSeq) {
+        uint16_t from = (uint16_t)clampLL(a[0], 0, 65535) + 1;
+        uint16_t oldest = lastSeq > TRIP_N ? lastSeq - TRIP_N + 1 : 1;
+        if ((uint16_t)(lastSeq - from) >= 0x8000) from = lastSeq + 1;      // telefonam jau viss ir
+        else if ((uint16_t)(from - oldest) >= 0x8000) from = oldest;     // vecākie jau pārrakstīti
+        syncNext = from;
+        if ((uint16_t)(lastSeq - syncNext) < 0x8000) pending |= P_TRIPS;
+      }
       break;
     case 'W': saveNow(); break;
     case 'w':
@@ -944,8 +1254,23 @@ void publish() {
     uint32_t now = millis();
     uint32_t left = knownBonds.empty() ? 255 : (pairOpen() ? (pairUntil - now + 999) / 1000 : 0);
     SecPkt x = { 'X', FW_VER, DEV_BUILD, 1, (uint8_t)(left > 255 ? 255 : left),
-                 (uint8_t)knownBonds.size(), MAX_BONDS, rejectedCmds, now / 1000 };
+                 (uint8_t)knownBonds.size(), MAX_BONDS, rejectedCmds, now / 1000, tripsOk ? logId : 0, lastSeq };
     sendPkt(&x, sizeof(x));
+    return;
+  }
+  if (pending & P_TEMP) {
+    pending &= ~P_TEMP;
+    TempPkt k = { 'K', tempC10, (uint16_t)(tempMv < 0 ? 0 : std::min(tempMv, 65535.0f)), tState, tFault, tcfg.n, tcfg.warn, tcfg.alarm, tcfg.led };
+    sendPkt(&k, sizeof(k));
+    return;
+  }
+  if (pending & P_CAL) {
+    pending &= ~P_CAL;
+    CalPkt z;
+    memset(&z, 0, sizeof(z));
+    z.t = 'Z'; z.n = tcfg.n;
+    memcpy(z.pt, tcfg.pt, sizeof(z.pt));
+    sendPkt(&z, sizeof(z));
     return;
   }
   if (pending & P_GEAR) {
@@ -987,11 +1312,31 @@ void publish() {
     }
   }
 
+  if (pending & P_TRIPS) {
+    TripRecPkt r;
+    r.t = 'R';
+    bool sent = false;
+    while ((uint16_t)(lastSeq - syncNext) < 0x8000 && !sent) {     // syncNext <= lastSeq
+      uint16_t s = syncNext++;
+      if (tripOpen && s == cur.seq) { tripFill(); r.r = cur; sent = true; }
+      else if (tripIo(s, &r.r, false)) sent = true;
+    }
+    if (sent) { sendPkt(&r, sizeof(r)); return; }
+    pending &= ~P_TRIPS;
+  }
+
   uint32_t now = millis();
+  static uint32_t lastTemp = 0;
+  static int16_t lastTc = INT16_MIN;
+  static float lastTmv = 0;
+  if (now - lastTemp >= 500 && (tempC10 != lastTc || fabsf(tempMv - lastTmv) > 20 || now - lastTemp >= 3000)) {
+    lastTemp = now; lastTc = tempC10; lastTmv = tempMv;
+    pending |= P_TEMP;
+  }
   static uint32_t lastTrip = 0;
   static TripPkt lastT = {};
   if ((pending & P_TRIP) || now - lastTrip >= 1000) {
-    TripPkt T = { 'T', cfg.odoM - tripStartOdo, tripDriveMs / 1000, tripMaxRpm, tripMaxSpeed };
+    TripPkt T = { 'T', (tripOpen ? cfg.odoM : tripEndOdo) - tripStartOdo, tripDriveMs / 1000, tripMaxRpm, tripMaxSpeed, tripMaxTemp };
     lastTrip = now;
     if ((pending & P_TRIP) || memcmp(&T, &lastT, sizeof(T)) != 0) {
       pending &= ~P_TRIP;
@@ -1041,8 +1386,10 @@ void setup() {
 
   prefs.begin("e30si", false);
   loadConfig();
-  tripStartOdo = cfg.odoM;
+  loadTemp();
+  tripStartOdo = tripEndOdo = cfg.odoM;
   loadPin();
+  tripsBegin();
 
   cmdQueue = xQueueCreate(16, 24);
   authQueue = xQueueCreate(8, sizeof(AuthEvt));
@@ -1064,6 +1411,7 @@ void loop() {
   readSerial();
   checkSecurity();
   measureInputs();
+  measureTemp();
   render();
   if (dirty && millis() - dirtyAt > 2000) saveNow();
   publish();

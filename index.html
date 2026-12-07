@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A0A0B">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>E30 SI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -197,6 +197,38 @@
            background:#2A2D31; color:var(--text); padding:10px 16px; border-radius:10px; font-size:15px; max-width:90vw; box-shadow:0 6px 20px #0008; transition:opacity .2s; }
   .toast[hidden] { display:block; opacity:0; pointer-events:none; }
 
+  /* temperatūra */
+  .tcard { gap:8px; }
+  .tcard .tv { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:34px; line-height:1; }
+  .tcard .tv small { font-size:16px; color:var(--muted); margin-left:2px; }
+  .tcard.warn .tv { color:var(--yellow); } .tcard.alarm .tv { color:var(--red); }
+  .tbar { position:relative; height:8px; border-radius:4px; background:#26292D; margin-top:4px; }
+  .tbar i { position:absolute; top:-5px; width:4px; height:18px; margin-left:-2px; border-radius:2px; background:var(--text); box-shadow:0 0 0 2px var(--bg); transition:left .4s; }
+  .tscale { display:flex; justify-content:space-between; font-family:'Barlow Condensed', sans-serif; font-size:13px; color:var(--muted); }
+  .alert { position:sticky; top:64px; z-index:5; display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center;
+           padding:12px 14px; border-radius:14px; border:1px solid #6A5418; background:#2A2108; margin-bottom:12px; }
+  .alert b { font-family:'Barlow Condensed', sans-serif; font-size:22px; font-weight:600; color:var(--yellow); }
+  .alert span { grid-column:1; font-size:14px; color:var(--text); }
+  .alert button { grid-row:1 / span 2; grid-column:2; }
+  .alert.alarm { border-color:#7A2420; background:#3A0F0C; animation:pulse 1s infinite; }
+  .alert.alarm b { color:var(--red); }
+  @keyframes pulse { 50% { background:#561611; } }
+  .calpt { display:flex; align-items:center; justify-content:space-between; padding:4px 0 4px 2px; border-top:1px solid var(--line); font-family:'Barlow Condensed', sans-serif; font-size:19px; }
+  .calpt:first-child { border-top:0; }
+  .calpt button { min-height:40px; width:44px; padding:0; background:transparent; border:0; color:var(--muted); font-size:20px; }
+
+  /* braucieni */
+  .trip { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:10px 0; border-top:1px solid var(--line); text-align:left;
+          background:none; border-left:0; border-right:0; border-bottom:0; border-radius:0; min-height:0; width:100%; }
+  .trip:first-child { border-top:0; padding-top:2px; }
+  .trip .d { font-size:13px; color:var(--muted); }
+  .trip .km { grid-row:1; grid-column:2; text-align:right; font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:20px; }
+  .trip .x { grid-column:1 / span 2; display:flex; gap:12px; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .trip .x .w { color:var(--yellow); } .trip .x .a { color:var(--red); }
+  .trip .n { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:18px; }
+  .mhead { display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; padding-bottom:4px; border-bottom:1px solid var(--line); }
+  .mhead b { font-family:'Barlow Condensed', sans-serif; font-size:18px; } .mhead span { font-size:13px; color:var(--muted); }
+
   /* izstrādātāja režīms: viss violets un ar svītrotu malu – lietotājs to neredz */
   .feat-off { display:none !important; }
   .feat-dev { outline:1px dashed var(--dev); outline-offset:3px; border-radius:10px; }
@@ -229,6 +261,7 @@
       <button class="pill" id="connBtn"><i class="dot"></i><span id="connTxt">Savienot</span></button></div>
   </header>
 
+  <div class="alert" id="tAlert" hidden role="alert"><b id="tAlertT"></b><span id="tAlertS"></span><button id="tAlertX">Labi</button></div>
   <div class="card warn" id="noBt" hidden>
     <span class="k" style="color:var(--amber)">Bluetooth nav pieejams</span>
     <p class="muted">Atver šo lapu pārlūkā Chrome (Android, Windows vai Mac) un pārliecinies, ka Bluetooth ir ieslēgts.</p>
@@ -245,6 +278,12 @@
       <div class="stat"><span class="k">Ātrums</span><b id="aSpd">–</b><small>km/h</small></div>
       <div class="stat"><span class="k" id="aOdoK">Odometrs</span><b id="aOdo">–</b><small id="aOdoU">km</small></div>
     </div>
+    <div class="card tcard" id="tCard" data-feature="temp">
+      <div class="ch"><span class="k">Dzesēšanas šķidrums</span><span class="tv" id="tVal">–</span></div>
+      <div class="tbar" id="tBar"><i id="tMark" style="left:0"></i></div>
+      <div class="tscale"><span>40</span><span>70</span><span>100</span><span>130 °C</span></div>
+      <p class="muted small" id="tHint" hidden></p>
+    </div>
     <div class="card">
       <div class="ch"><h2>Šis brauciens</h2><button class="link" id="tripReset">Sākt no jauna</button></div>
       <dl class="kv">
@@ -253,7 +292,12 @@
         <dt>Vidējais ātrums</dt><dd id="trA">–</dd>
         <dt>Augstākie apgriezieni</dt><dd id="trR">–</dd>
         <dt>Augstākais ātrums</dt><dd id="trS">–</dd>
+        <dt data-feature="temp">Augstākā temperatūra</dt><dd id="trTmp" data-feature="temp">–</dd>
       </dl>
+    </div>
+    <div class="card" data-feature="trips">
+      <div class="ch"><h2>Braucieni</h2><button class="link" id="tripsAll">Visi</button></div>
+      <div id="tripList"><p class="muted small">Vēl nav braucienu. Tie ierakstās platē un, savienojoties, nonāk telefonā.</p></div>
     </div>
     <button class="nextmini" data-go="svc">
       <span class="k" style="grid-column:1 / span 2">Nākamais serviss</span>
@@ -370,6 +414,33 @@
       <button class="danger" id="forgetBtn">Aizmirst visus telefonus</button>
     </div>
 
+    <div class="card" data-feature="temp">
+      <h2>Temperatūra</h2>
+      <p class="muted small" id="tNeed" hidden>Vajag plates programmu v5.</p>
+      <div id="tBody" style="display:flex;flex-direction:column;gap:12px">
+        <dl class="kv"><dt>Tagad</dt><dd id="tNow">–</dd><dt>Devēja spriegums</dt><dd id="tMv">–</dd></dl>
+        <span class="k">Kalibrēšana</span>
+        <div id="calPts"></div>
+        <button id="calAdd">Pievienot punktu</button>
+        <details><summary>Kā kalibrēt</summary>
+          <p class="muted small" style="margin-top:6px">Plate mēra devēja spriegumu, grādos to pārvērš pēc taviem punktiem (vajag vismaz 2, labāk 3–4).
+            Iesildot dzinēju, pie dažādām temperatūrām nomēri temperatūru ar infrasarkano termometru uz termostata korpusa
+            un pievieno punktu. Ātrāk, bet aptuvenāk: auksts dzinējs = āra temperatūra, rādītājs pa vidu ≈ 90 °C.</p>
+        </details>
+        <span class="k">Robežas</span>
+        <div class="vals">
+          <div class="val"><span class="k"><i class="sw" style="background:var(--yellow)"></i>Brīdinājums</span>
+            <div class="stp"><button data-t="warn" data-d="-1" aria-label="Brīdinājums zemāk">−</button><b id="v_warn">–</b><button data-t="warn" data-d="1" aria-label="Brīdinājums augstāk">+</button></div></div>
+          <div class="val"><span class="k"><i class="sw" style="background:var(--red)"></i>Trauksme</span>
+            <div class="stp"><button data-t="alarm" data-d="-1" aria-label="Trauksme zemāk">−</button><b id="v_alarm">–</b><button data-t="alarm" data-d="1" aria-label="Trauksme augstāk">+</button></div></div>
+        </div>
+        <div class="opt"><span class="k">Brīdinājums uz plates LED</span>
+          <div class="seg" id="c_tLed"><button data-v="1">Ieslēgts</button><button data-v="0">Izslēgts</button></div></div>
+        <label class="chk"><input type="checkbox" id="tNotify">Skaņa, vibrācija un paziņojums telefonā</label>
+        <button id="tTest">Pārbaudīt trauksmi telefonā</button>
+      </div>
+    </div>
+
     <div class="card" data-feature="gpsCal">
       <h2>Kalibrēšana</h2>
       <label class="fld"><span>Attāluma impulsi uz km</span><div class="inp"><input type="number" inputmode="numeric" id="c_ppk" min="1" max="60000"><em>imp./km</em></div></label>
@@ -415,6 +486,8 @@
       <input type="range" id="simRpm" min="0" max="8000" step="50" value="0" aria-label="Simulētie apgriezieni">
       <div class="ch"><span class="k">Ātrums</span><span><b class="num" style="font-size:22px" id="simSpdV">0</b> <span class="muted small">km/h</span></span></div>
       <input type="range" id="simSpd" min="0" max="220" step="5" value="0" aria-label="Simulētais ātrums">
+      <div class="ch"><span class="k">Temperatūras devējs</span><span><b class="num" style="font-size:22px" id="simTmpV">–</b> <span class="muted small" id="simTmpC"></span></span></div>
+      <input type="range" id="simTmp" min="0" max="8000" step="20" value="0" aria-label="Simulētais devēja spriegums">
       <span class="k">Pielikt nobraukumu, km</span>
       <div class="row"><button data-km="10">+10</button><button data-km="100">+100</button><button data-km="1000">+1000</button></div>
       <button id="simStop">Apturēt</button>
@@ -483,8 +556,8 @@
 
 <script>
 // ================================================================== konstantes
-const APP_VER = '4.0';
-const FW_NEED = 4;                       // plates programma, ar kuru lietotne strādā pilnībā
+const APP_VER = '5.0';
+const FW_NEED = 5;                       // plates programma, ar kuru lietotne strādā pilnībā
 const SVC = 'e30a0001-0000-4b1d-9c2a-e30515b00001';
 const CMD = 'e30a0002-0000-4b1d-9c2a-e30515b00001';
 const ST  = 'e30a0003-0000-4b1d-9c2a-e30515b00001';
@@ -512,13 +585,17 @@ const FEATURES = [
   { id:'reminders', n:'Atgādinājumi',               d:'Servisā – tehniskā apskate, OCTA u.c.',            stage:'user' },
   { id:'gpsCal',    n:'Kalibrēšana',                d:'Iestatījumos – impulsi uz km, ar GPS braucienā',   stage:'user' },
   { id:'gearDemo',  n:'Pārnesumu demo',             d:'Efektu sarakstā',                                  stage:'dev' },
-  { id:'pvSend',    n:'Priekšskatījums uz plates',  d:'Gaismas cilnē – „rādīt uz plates”',                stage:'dev' } ];
+  { id:'pvSend',    n:'Priekšskatījums uz plates',  d:'Gaismas cilnē – „rādīt uz plates”',                stage:'dev' },
+  { id:'temp',      n:'Temperatūra',                d:'Auto cilnē, Iestatījumos – kalibrēšana, robežas, trauksme', stage:'dev' },
+  { id:'trips',     n:'Braucienu žurnāls',          d:'Auto cilnē – braucieni, vēsture pa mēnešiem, CSV', stage:'dev' } ];
 const ERRS = { 1:'nezināma komanda', 2:'tikai izstrādes platei', 3:'nepareizi dati', 4:'jau 3 telefoni – vispirms kādu aizmirsti' };
 
 const $ = id => document.getElementById(id);
+const LS = { get:(k, d) => { try { const v = localStorage.getItem('e30si.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+             set:(k, v) => { try { localStorage.setItem('e30si.' + k, JSON.stringify(v)); } catch (_) {} } };
 const fmt = n => Math.round(n).toLocaleString('lv-LV');
 const fmt1 = n => n.toLocaleString('lv-LV', { minimumFractionDigits:1, maximumFractionDigits:1 });
-const dev = { live:null, trip:null, gear:null, misc:null, svc:[null, null, null, null], hist:[], sec:null, secAt:0 };
+const dev = { live:null, trip:null, gear:null, misc:null, svc:[null, null, null, null], hist:[], sec:null, secAt:0, temp:null, cal:null };
 // link = pašreizējais savienojums: { kind:'ble'|'demo', write(bytes, reliable), close() }
 let device = null, link = null, chain = Promise.resolve(), connectedAt = 0;
 
@@ -616,7 +693,7 @@ function parse(dv) {
                  flags:dv.getUint8(11), simSpeed:dv.getUint8(12), simRpm:dv.getUint16(13, true), pulses:dv.getUint32(15, true) };
     renderLive();
   } else if (t === 'T' && n >= 12) {
-    dev.trip = { m:dv.getUint32(1, true), sec:dv.getUint32(5, true), maxRpm:dv.getUint16(9, true), maxSpd:dv.getUint8(11) };
+    dev.trip = { m:dv.getUint32(1, true), sec:dv.getUint32(5, true), maxRpm:dv.getUint16(9, true), maxSpd:dv.getUint8(11), maxT:n >= 13 ? dv.getUint8(12) : 0 };
     renderTrip();
   } else if (t === 'G' && n >= 20) {
     dev.gear = { profile:dv.getUint8(1), fill:dv.getUint8(2), style:dv.getUint8(3), tempo:dv.getUint8(4), limiter:dv.getUint8(5),
@@ -637,9 +714,24 @@ function parse(dv) {
     renderHist();
   } else if (t === 'X' && n >= 13) {
     dev.sec = { fw:dv.getUint8(1), devBuild:dv.getUint8(2), secure:dv.getUint8(3), pairSec:dv.getUint8(4), bonds:dv.getUint8(5),
-                maxBonds:dv.getUint8(6), rejected:dv.getUint16(7, true), up:dv.getUint32(9, true) };
+                maxBonds:dv.getUint8(6), rejected:dv.getUint16(7, true), up:dv.getUint32(9, true),
+                log:n >= 19 ? dv.getUint32(13, true) : 0, lastTrip:n >= 19 ? dv.getUint16(17, true) : 0 };
     dev.secAt = Date.now();
-    renderSec();
+    renderSec(); tripSync();
+  } else if (t === 'K' && n >= 11) {
+    const c10 = dv.getInt16(1, true);
+    dev.temp = { c:c10 === -32768 ? null : c10 / 10, mv:dv.getUint16(3, true), state:dv.getUint8(5), fault:dv.getUint8(6), n:dv.getUint8(7),
+                 warn:dv.getUint8(8), alarm:dv.getUint8(9), led:dv.getUint8(10) };
+    renderTemp(); tempAlert();
+  } else if (t === 'Z' && n >= 18) {
+    const cn = dv.getUint8(1); dev.cal = [];
+    for (let i = 0; i < cn && i < 4; i++) dev.cal.push({ mv:dv.getUint16(2 + i * 4, true), c:dv.getInt16(4 + i * 4, true) });
+    renderTemp();
+  } else if (t === 'R' && n >= 20) {
+    const tb = dv.getUint8(15);
+    tripPut({ s:dv.getUint16(1, true), e:dv.getUint32(3, true), m:dv.getUint8(7) | dv.getUint8(8) << 8 | dv.getUint8(9) << 16,
+              d:dv.getUint16(10, true), i:dv.getUint8(12), v:dv.getUint8(13), r:dv.getUint8(14) * 50, t:tb ? tb - 40 : null,
+              b:dv.getUint8(16) / 10 || null, f:dv.getUint16(17, true) / 100 || null, fl:dv.getUint8(19) });
   } else if (t === 'E' && n >= 3) {
     const c = String.fromCharCode(dv.getUint8(1)), code = dv.getUint8(2);
     if (code === 4) toast('Jau 3 telefoni – vispirms Iestatījumos aizmirsti visus');
@@ -685,6 +777,7 @@ function renderTrip() {
   $('trA').textContent = T.sec >= 10 ? fmt(T.m / T.sec * 3.6) + ' km/h' : '–';
   $('trR').textContent = fmt(T.maxRpm);
   $('trS').textContent = T.maxSpd + ' km/h';
+  $('trTmp').textContent = T.maxT ? (T.maxT - 40) + ' °C' : '–';
 }
 $('tripReset').onclick = () => { if (send('j', true)) toast('Jauns brauciens'); };
 
@@ -984,7 +1077,8 @@ function renderMisc() {
   if (document.activeElement !== $('c_ppk')) $('c_ppk').value = M.ppk;
   $('wFw').textContent = 'v' + M.fw;
   if (M.fw < FW_NEED) { $('oldFw').hidden = false;
-    $('oldFwTxt').innerHTML = `Platē ir programma v${M.fw} – tai nav PIN aizsardzības. Ielādē v${FW_NEED} (<b>si_ble_app.ino</b> no GitHub mapes firmware/si_ble_app) un savieno vēlreiz.`; }
+    $('oldFwTxt').innerHTML = `Platē ir programma v${M.fw} – ${M.fw < 4 ? 'tai nav PIN aizsardzības' : 'tai nav temperatūras un braucienu žurnāla'}. `
+      + `Ielādē v${FW_NEED} (<b>si_ble_app.ino</b> no GitHub mapes firmware/si_ble_app) un savieno vēlreiz.`; }
   $('srcHint').textContent = M.src ? 'Plate lasa apgriezienus un attālumu no ieejām GPIO32 un GPIO33.'
                                    : 'Apgriezienus un ātrumu iestati šeit pat – noder testiem bez auto.';
   $('odoCar').textContent = M.off ? fmt(Math.floor((dev.live ? dev.live.odo : 0) / 1000) + M.off) + ' km' : 'nav iestatīts';
@@ -993,12 +1087,15 @@ function renderMisc() {
 
 // ================================================================== Darbnīca
 onSeg('c_src', v => send('I' + v));
-const drag = { rpm:false, spd:false };
+const drag = { rpm:false, spd:false, tmp:false };
 const sendRpm = throttle(v => send('p' + v), 60), sendSpd = throttle(v => send('v' + v), 100);
 $('simRpm').addEventListener('input', e => { drag.rpm = true; $('simRpmV').textContent = fmt(+e.target.value); sendRpm(e.target.value); });
 $('simRpm').addEventListener('change', () => drag.rpm = false);
 $('simSpd').addEventListener('input', e => { drag.spd = true; $('simSpdV').textContent = e.target.value; sendSpd(e.target.value); });
 $('simSpd').addEventListener('change', () => drag.spd = false);
+const sendTmp = throttle(v => send('u' + v), 120);
+$('simTmp').addEventListener('input', e => { drag.tmp = true; $('simTmpV').textContent = (e.target.value / 1000).toFixed(2).replace('.', ',') + ' V'; sendTmp(e.target.value); });
+$('simTmp').addEventListener('change', () => drag.tmp = false);
 document.querySelectorAll('[data-km]').forEach(b => b.onclick = () => send('k' + b.dataset.km, true));
 $('simStop').onclick = () => { send('p0', true); send('v0', true); };
 $('c_ppk').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 60000) send('P' + v, true); });
@@ -1067,7 +1164,7 @@ function setConnected(on) {
   if (!on) { $('savedTag').textContent = ''; dev.sec = null; }
   renderSec(); renderCal();
 }
-function resetDev() { dev.live = dev.trip = dev.gear = dev.misc = dev.sec = null; dev.svc = [null, null, null, null]; dev.hist = []; bookSig = ''; $('oldFw').hidden = true; }
+function resetDev() { dev.live = dev.trip = dev.gear = dev.misc = dev.sec = dev.temp = dev.cal = null; tripReq = ''; $('tAlert').hidden = true; dev.svc = [null, null, null, null]; dev.hist = []; bookSig = ''; $('oldFw').hidden = true; }
 function dropLink(msg) {
   const early = link && link.kind === 'ble' && Date.now() - connectedAt < 15000 && !dev.live;
   link = null; setConnected(false);
@@ -1123,6 +1220,178 @@ $('connBtn').onclick = () => {
   } else connect();
 };
 
+// ================================================================== temperatūra
+const T_MIN = 40, T_MAX = 130;
+const tPct = c => Math.max(0, Math.min(100, (c - T_MIN) / (T_MAX - T_MIN) * 100));
+function renderTemp() {
+  const K = dev.temp, v5 = !!(dev.sec && dev.sec.fw >= 5) || !!K;
+  $('tNeed').hidden = v5 || !link; $('tBody').hidden = !v5 && !!link;
+  if (!K) { $('tVal').textContent = '–'; $('tHint').hidden = true; return; }
+  const W = K.warn, A = K.alarm;
+  $('tBar').style.background = `linear-gradient(90deg, #2B5C8A 0 ${tPct(60)}%, #2F7A3E ${tPct(60)}% ${tPct(W)}%, #C9A227 ${tPct(W)}% ${tPct(A)}%, #C8352B ${tPct(A)}%)`;
+  const has = K.c !== null;
+  $('tVal').innerHTML = has ? `${Math.round(K.c)}<small>°C</small>` : '–';
+  $('tMark').style.left = has ? tPct(K.c) + '%' : '0';
+  $('tMark').style.opacity = has ? 1 : 0;
+  $('tCard').classList.toggle('alarm', K.state === 2); $('tCard').classList.toggle('warn', K.state === 1);
+  const hint = K.fault === 1 ? 'Devēja līnija pie masas – pārbaudi vadu.' : K.fault === 2 ? (dev.misc && dev.misc.src === 0 ? 'Simulācijā – iestati devēja spriegumu Dev cilnē.' : 'Nav signāla no devēja.')
+    : K.n < 2 ? 'Nav kalibrēts – Iestatījumi → Temperatūra.' : K.c !== null && K.c < 60 ? 'Dzinējs vēl auksts – saudzē apgriezienus.' : '';
+  $('tHint').textContent = hint; $('tHint').hidden = !hint;
+  // Iestatījumi
+  $('tNow').textContent = has ? fmt1(K.c) + ' °C' : (K.n < 2 ? 'nav kalibrēts' : '–');
+  $('tMv').textContent = K.fault === 2 && !K.mv ? '–' : (K.mv / 1000).toFixed(2).replace('.', ',') + ' V';
+  if (!tEditing) { $('v_warn').textContent = W + ' °C'; $('v_alarm').textContent = A + ' °C'; }
+  setSeg('c_tLed', K.led);
+  const pts = dev.cal || [];
+  $('calPts').innerHTML = pts.length ? pts.map((p, i) => `<div class="calpt"><span>${(p.mv / 1000).toFixed(2).replace('.', ',')} V → ${p.c} °C</span><button data-i="${i}" aria-label="Dzēst punktu">×</button></div>`).join('')
+    : '<p class="muted small">Vēl nav punktu.</p>';
+  $('calPts').querySelectorAll('button').forEach(b => b.onclick = () => send('c' + b.dataset.i, true));
+  $('calAdd').disabled = pts.length >= 4 || !link;
+  $('simTmpC').textContent = has ? `→ ${fmt1(K.c)} °C` : '';
+  if (!drag.tmp && dev.misc && dev.misc.src === 0) { $('simTmp').value = K.mv; $('simTmpV').textContent = (K.mv / 1000).toFixed(2).replace('.', ',') + ' V'; }
+}
+let tEditing = false, tLim = null;
+const sendLim = debounce(() => { send(`e${tLim.warn},${tLim.alarm},${dev.temp.led}`, true); tEditing = false; }, 600);
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+  if (!dev.temp) return toast('Vispirms savieno ar plati');
+  if (!tEditing) tLim = { warn:dev.temp.warn, alarm:dev.temp.alarm };
+  const k = b.dataset.t, d = +b.dataset.d;
+  if (k === 'warn') tLim.warn = Math.max(60, Math.min(tLim.alarm - 1, tLim.warn + d));
+  else tLim.alarm = Math.max(tLim.warn + 1, Math.min(140, tLim.alarm + d));
+  tEditing = true; $('v_warn').textContent = tLim.warn + ' °C'; $('v_alarm').textContent = tLim.alarm + ' °C'; sendLim();
+});
+onSeg('c_tLed', v => dev.temp ? send(`e${dev.temp.warn},${dev.temp.alarm},${v}`, true) : false);
+$('calAdd').onclick = () => {
+  sheet(`<h3>Kalibrēšanas punkts</h3>
+    <p class="muted small">Pašreizējais devēja spriegums ņemts no plates. Ievadi, cik grādu tagad ir dzesēšanas šķidrumam.</p>
+    <div class="pv"><span class="k">Spriegums tagad</span><div class="big" id="d_mv">–</div></div>
+    <label class="fld"><span>Temperatūra</span><div class="inp"><input id="d_c" type="number" inputmode="numeric" min="-40" max="150" step="1"><em>°C</em></div></label>
+    <div class="acts"><button class="primary" id="d_ok">Saglabāt punktu</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+    const upd = () => { if (!root.isConnected || $('sheetBg').hidden) return clearInterval(tm); const K = dev.temp;
+      root.querySelector('#d_mv').textContent = K ? (K.mv / 1000).toFixed(2).replace('.', ',') + ' V' : '–'; };
+    const tm = setInterval(upd, 300); upd();
+    root.querySelector('#d_ok').onclick = () => {
+      const c = Math.round(+root.querySelector('#d_c').value), K = dev.temp;
+      if (!K || !K.mv || K.fault) return toast('Nav sprieguma no devēja');
+      if (!(c >= -40 && c <= 150) || root.querySelector('#d_c').value === '') return toast('Ievadi temperatūru no −40 līdz 150 °C');
+      if (send(`c${Math.round(K.mv)},${c}`, true)) toast('Punkts saglabāts'); closeSheet();
+    };
+    root.querySelector('#d_close').onclick = closeSheet;
+    root.querySelector('#d_c').focus();
+  });
+};
+
+// trauksme telefonā: josla, vibrācija, skaņa, paziņojums (ja lietotne fonā)
+let tNotify = LS.get('tNotify', true), lastTState = 0, tAck = -1, beepT = 0, audio = null;
+$('tNotify').checked = tNotify;
+$('tNotify').onchange = e => { tNotify = e.target.checked; LS.set('tNotify', tNotify); if (tNotify) { unlockAudio(); askNotify(); } };
+function unlockAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (_) {} }
+document.addEventListener('pointerdown', unlockAudio, { once:true });
+function beep(alarm) {
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  (alarm ? [0, .22, .44] : [0]).forEach(dt => { const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'square'; o.frequency.value = alarm ? 1760 : 880; g.gain.setValueAtTime(.0001, t0 + dt);
+    g.gain.exponentialRampToValueAtTime(.25, t0 + dt + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + dt + .18);
+    o.connect(g).connect(audio.destination); o.start(t0 + dt); o.stop(t0 + dt + .2); });
+}
+let swReg = null;
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => swReg = r).catch(() => {});
+function askNotify() { if (window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); }
+function notify(title, body) {
+  if (!tNotify || !document.hidden || !window.Notification || Notification.permission !== 'granted' || !swReg) return;
+  swReg.showNotification(title, { body, tag:'e30-temp', renotify:true, vibrate:[400, 150, 400] }).catch(() => {});
+}
+function tempAlert(test) {
+  const K = test ? { state:2, c:test, warn:105, alarm:112 } : dev.temp; if (!K) return;
+  const st = K.state, c = K.c !== null ? Math.round(K.c) + ' °C' : '';
+  if (st === 0) { $('tAlert').hidden = true; tAck = -1; clearInterval(beepT); beepT = 0; lastTState = 0; return; }
+  const title = st === 2 ? `Pārkaršana ${c}` : `Temperatūra ${c}`;
+  const body = st === 2 ? 'Apstājies drošā vietā un ļauj dzinējam atdzist.' : `Virs brīdinājuma robežas ${K.warn} °C – vēro temperatūru.`;
+  if (st !== lastTState && st > lastTState) {                 // jauns vai augstāks līmenis
+    tAck = -1;
+    if (tNotify) { if (navigator.vibrate) navigator.vibrate(st === 2 ? [400, 150, 400, 150, 400] : [200]); beep(st === 2); }
+    notify(title, body);
+    clearInterval(beepT); beepT = 0;
+    if (st === 2 && tNotify) beepT = setInterval(() => { if (tAck !== 2) beep(true); }, 4000);
+  }
+  lastTState = st;
+  if (tAck >= st) return;
+  $('tAlert').className = 'alert' + (st === 2 ? ' alarm' : ''); $('tAlertT').textContent = title; $('tAlertS').textContent = body; $('tAlert').hidden = false;
+}
+$('tAlertX').onclick = () => { tAck = test2 ? 2 : (dev.temp ? dev.temp.state : 2); test2 = false; clearInterval(beepT); beepT = 0; $('tAlert').hidden = true; };
+let test2 = false;
+$('tTest').onclick = () => { unlockAudio(); askNotify(); test2 = true; lastTState = 0; tempAlert(118); setTimeout(() => { if (test2) { test2 = false; clearInterval(beepT); beepT = 0; $('tAlert').hidden = true; lastTState = dev.temp ? dev.temp.state : 0; } }, 6000); };
+
+// ================================================================== braucieni
+let trips = [], tripKey = null, tripReq = '';
+function tripLoad(log) { tripKey = 'trips.' + log.toString(16); trips = LS.get(tripKey, []); renderTrips(); }
+const tripSave = debounce(() => { if (tripKey) LS.set(tripKey, trips.slice(-5000)); }, 300);
+function tripPut(r) {
+  if (!tripKey && dev.sec && dev.sec.log) tripLoad(dev.sec.log);
+  if (!tripKey) return;
+  const i = trips.findIndex(t => t.s === r.s);
+  if (i >= 0) trips[i] = r; else { trips.push(r); trips.sort((a, b) => a.s - b.s); }
+  tripSave(); renderTrips();
+}
+function tripSync() {
+  const S = dev.sec; if (!S || S.fw < 5 || !S.log) return;
+  if (tripKey !== 'trips.' + S.log.toString(16)) tripLoad(S.log);
+  const open = trips.filter(t => t.fl & 4).map(t => t.s);
+  const since = open.length ? Math.min(...open) - 1 : (trips.length ? trips[trips.length - 1].s : 0);
+  const key = S.log + ':' + S.lastTrip + ':' + since;
+  if (S.lastTrip > since && key !== tripReq) { tripReq = key; send('h' + since, true); }
+}
+function dur(sec) { const h = Math.floor(sec / 3600), m = Math.round(sec / 60) % 60; return h ? `${h} h ${m} min` : `${Math.max(1, Math.round(sec / 60))} min`; }
+function tripDate(t) { if (!t.e) return 'datums nav zināms'; const d = new Date(t.e * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}. ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function isoLocal(ep) { const d = new Date(ep * 1000), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function tripRow(t) {
+  const tc = t.t === null ? '' : `<span class="${t.fl & 2 ? 'a' : t.fl & 1 ? 'w' : ''}">${t.t} °C${t.fl & 2 ? ' !' : ''}</span>`;
+  return `<button class="trip" data-s="${t.s}"><span class="n">${tripDate(t)}${t.fl & 4 ? ' · turpinās' : ''}</span><span class="km">${fmt1(t.m / 1000)} km</span>
+    <span class="x"><span>${dur(t.d)}</span><span>${t.d >= 60 ? fmt(t.m / t.d * 3.6) + ' km/h vid.' : ''}</span><span>max ${t.v} km/h</span>${tc}</span></button>`;
+}
+function bindTrips(root) { root.querySelectorAll('.trip').forEach(b => b.onclick = () => tripSheet(trips.find(t => t.s === +b.dataset.s))); }
+function renderTrips() {
+  const last = trips.slice(-5).reverse();
+  $('tripList').innerHTML = last.length ? last.map(tripRow).join('') : '<p class="muted small">Vēl nav braucienu. Tie ierakstās platē un, savienojoties, nonāk telefonā.</p>';
+  bindTrips($('tripList'));
+  $('tripsAll').textContent = trips.length ? `Visi (${trips.length})` : 'Visi';
+}
+function tripSheet(t) {
+  if (!t) return;
+  const row = (k, v) => v === null || v === undefined || v === '' ? '' : `<dt>${k}</dt><dd>${v}</dd>`;
+  sheet(`<h3>Brauciens ${t.s}</h3><p class="muted small">${tripDate(t)}${t.fl & 4 ? ' · vēl turpinās' : ''}</p>
+    <dl class="kv">${row('Attālums', fmt1(t.m / 1000) + ' km')}${row('Laiks kustībā', dur(t.d))}${row('Stāvot ar ieslēgtu dzinēju', t.i ? t.i + ' min' : '')}
+      ${row('Vidējais ātrums', t.d >= 60 ? fmt(t.m / t.d * 3.6) + ' km/h' : '')}${row('Augstākais ātrums', t.v + ' km/h')}${row('Augstākie apgriezieni', fmt(t.r))}
+      ${row('Augstākā temperatūra', t.t === null ? '' : t.t + ' °C' + (t.fl & 2 ? ' – trauksme' : t.fl & 1 ? ' – brīdinājums' : ''))}
+      ${row('Zemākais akumulatora spriegums', t.b ? fmt1(t.b) + ' V' : '')}${row('Degviela', t.f ? fmt1(t.f) + ' l' : '')}</dl>
+    <div class="acts"><button class="ghost" id="d_close">Aizvērt</button></div>`, root => root.querySelector('#d_close').onclick = closeSheet);
+}
+$('tripsAll').onclick = () => {
+  if (!trips.length) return toast('Vēl nav braucienu');
+  const groups = {};
+  [...trips].reverse().forEach(t => { const dd = t.e ? new Date(t.e * 1000) : null, mn = dd ? dd.toLocaleDateString('lv-LV', { month:'long' }) : '';
+    const k = dd ? mn[0].toUpperCase() + mn.slice(1) + ' ' + dd.getFullYear() : 'Bez datuma'; (groups[k] = groups[k] || []).push(t); });
+  const html = Object.entries(groups).map(([k, g]) => { const km = g.reduce((a, t) => a + t.m, 0) / 1000, sec = g.reduce((a, t) => a + t.d, 0);
+    return `<div class="mhead"><b>${k}</b><span>${g.length} br. · ${fmt1(km)} km · ${dur(sec)}</span></div>${g.map(tripRow).join('')}`; }).join('');
+  sheet(`<h3>Braucieni</h3>${html}<div class="acts"><button id="d_csv">Eksportēt CSV</button><button class="ghost" id="d_close">Aizvērt</button></div>`, root => {
+    bindTrips(root);
+    root.querySelector('#d_csv').onclick = tripCsv;
+    root.querySelector('#d_close').onclick = closeSheet;
+  });
+};
+function tripCsv() {
+  const head = 'nr;datums;km;laiks kustībā min;stāvot min;vid km/h;max km/h;max apgr;max °C;brīdinājums;min V;degviela l';
+  const lines = trips.map(t => [t.s, t.e ? isoLocal(t.e) : '', (t.m / 1000).toFixed(2), Math.round(t.d / 60), t.i,
+    t.d >= 60 ? Math.round(t.m / t.d * 3.6) : '', t.v, t.r, t.t ?? '', t.fl & 2 ? 'trauksme' : t.fl & 1 ? 'brīdinājums' : '', t.b ?? '', t.f ?? ''].join(';').replace(/\./g, ','));
+  const blob = new Blob(['﻿' + head + '\n' + lines.join('\n')], { type:'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'e30-braucieni.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 // ================================================================== Iestatījumi: telefoni un drošība
 function pairLeft() { const S = dev.sec; if (!S || !S.pairSec) return 0; if (S.pairSec === 255) return Infinity; return Math.max(0, S.pairSec - (Date.now() - dev.secAt) / 1000); }
 function renderSec() {
@@ -1145,6 +1414,7 @@ function renderSec() {
   $('dUp').textContent = S ? `${Math.floor(S.up / 3600)} h ${Math.floor(S.up / 60) % 60} min` : '–';
   $('dRej').textContent = S ? S.rejected : '–';
   $('dLink').textContent = !link ? 'nav' : link.kind === 'demo' ? 'demo plate' : S ? 'Bluetooth ar PIN' : 'Bluetooth bez PIN (v3)';
+  renderTemp();
   const srcOk = !S || S.devBuild;
   [...$('c_src').children].forEach(b => b.disabled = !srcOk);
 }
@@ -1161,8 +1431,6 @@ $('forgetBtn').onclick = () => sheet(`<h3>Aizmirst visus telefonus?</h3>
 });
 
 // ================================================================== izstrādātāja režīms
-const LS = { get:(k, d) => { try { const v = localStorage.getItem('e30si.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
-             set:(k, v) => { try { localStorage.setItem('e30si.' + k, JSON.stringify(v)); } catch (_) {} } };
 let devMode = LS.get('dev', false), userView = false;
 let featOver = LS.get('feat', {});
 function devView() { return devMode && !userView; }
@@ -1253,8 +1521,22 @@ function DemoBoard(onPacket) {
               day:80, night:15, lightMode:0, boot:1, ppk:1000, src:0 };
   const hist = [ { what:100, ep:ep() - 140 * D, odo:3000e3 }, { what:1, ep:ep() - 330 * D, odo:7000e3 } ];
   let simRpm = 0, simSpeed = 0, anim = 0, animStart = 0, animLimit = 0, animRand = 0, pulses = 0, mm = 0;
-  let trip = { start:c.odo, ms:0, maxRpm:0, maxSpd:0 }, previewRpm = 0, previewUntil = 0, rejected = 0, pairUntil = now() - 1;
-  let pend = new Set(['G', 'M', 'V0', 'V1', 'V2', 'V3', 'H', 'X']), err = null, last = now(), lastL = '', lastLAt = 0, lastT = 0, t0 = now();
+  let trip = { start:c.odo, ms:0, maxRpm:0, maxSpd:0, maxT:0, idle:0, fl:0, open:false, seq:0, ep:0, still:0 }, previewRpm = 0, previewUntil = 0, rejected = 0, pairUntil = now() - 1;
+  let pend = new Set(['G', 'M', 'V0', 'V1', 'V2', 'V3', 'H', 'X', 'K', 'Z']), err = null, last = now(), lastL = '', lastLAt = 0, lastT = 0, lastK = 0, t0 = now();
+  // temperatūra: kalibrēts ar 4 punktiem; dzinējs silst, kad griežas
+  const tc = { n:4, pt:[{ mv:2500, c:115 }, { mv:3300, c:90 }, { mv:4300, c:60 }, { mv:6200, c:20 }], warn:105, alarm:112, led:1 };
+  let simMv = 0, engT = 24, tMv = 0, tC = null, tSt = 0;
+  const LOG = 0xDE30DE30;
+  // parauga braucieni pēdējās 3 nedēļās
+  const tripsLog = []; let lastSeq = 0, syncNext = 0;
+  [[20, 8.2, 18, 6, 92, 4600, 94, 0], [19, 31.5, 34, 2, 118, 5200, 97, 0], [16, 4.1, 11, 3, 61, 3900, 71, 0], [14, 62.8, 49, 4, 135, 6100, 101, 0],
+   [11, 12.4, 22, 9, 78, 4800, 106, 1], [8, 5.6, 14, 1, 70, 4200, 88, 0], [5, 145.2, 101, 12, 152, 6400, 99, 0], [2, 18.9, 27, 5, 96, 5500, 95, 0], [1, 7.3, 15, 2, 84, 4400, 93, 0]]
+    .forEach(([daysAgo, km, min, idle, vmax, rpm, tmax, fl]) => tripsLog.push({ s:++lastSeq, e:ep() - daysAgo * D - 3600 * (7 + daysAgo % 11), m:Math.round(km * 1000),
+      d:min * 60, i:idle, v:vmax, r:rpm, t:tmax, fl }));
+  function cOf(mv) { const p = tc.pt.slice(0, tc.n).sort((a, b) => a.mv - b.mv); if (p.length < 2) return null; let i = 0; while (i < p.length - 2 && mv > p[i + 1].mv) i++;
+    return clamp(p[i].c + (p[i + 1].c - p[i].c) * (mv - p[i].mv) / (p[i + 1].mv - p[i].mv), -40, 150); }
+  function mvOf(cc) { const p = tc.pt.slice(0, tc.n).sort((a, b) => a.c - b.c); if (p.length < 2) return 3300; let i = 0; while (i < p.length - 2 && cc > p[i + 1].c) i++;
+    return p[i].mv + (p[i + 1].mv - p[i].mv) * (cc - p[i].c) / (p[i + 1].c - p[i].c); }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function svcMask() {
     let best = -1, bf = Infinity, bl = 0;
@@ -1296,11 +1578,14 @@ function DemoBoard(onPacket) {
     if (anim && animLimit && t >= animLimit) anim = 0;
     if (anim === 5) { const r = gearRpm(t, pi >= 0 ? pi : 0); if (r < 0) anim = 0; else { rpm = Math.round(r); m = shiftMask(rpm, pi >= 0 ? pi : 0); } }
     else if (anim) m = fxMask(t);
+    let shiftOn = false;
     if (!anim) {
-      if (previewUntil > now() && simSpeed === 0 && pi >= 0) m = shiftMask(previewRpm, pi);
-      else if (pi >= 0 && rpm >= c.prof[pi].start) m = shiftMask(rpm, pi);
+      if (previewUntil > now() && simSpeed === 0 && pi >= 0) { m = shiftMask(previewRpm, pi); shiftOn = true; }
+      else if (pi >= 0 && rpm >= c.prof[pi].start) { m = shiftMask(rpm, pi); shiftOn = true; }
       else if (c.siShow === 0 || now() - t0 < 13000) m = svcMask();
     }
+    if (tSt === 2 && tc.led) { const ph = now() % 1000; m = (ph < 110 || (ph >= 220 && ph < 330)) ? 0x1FF : 0; }
+    else if (tSt === 1 && tc.led && !anim && !shiftOn) m = Math.floor(now() / 600) % 2 ? 0x1C0 : 0;
     return { m, rpm };
   }
   const pk = (n, fill) => { const dv = new DataView(new ArrayBuffer(n)); fill(dv); return dv; };
@@ -1314,15 +1599,30 @@ function DemoBoard(onPacket) {
       d.setUint32(6, s.doneOdo, true); d.setUint32(10, s.doneEp, true); }); }
     if (k[0] === 'H') { const i = +k.slice(1), h = hist[i]; return pk(11, d => { d.setUint8(0, ch('H')); d.setUint8(1, i); d.setUint8(2, h.what); d.setUint32(3, h.ep, true); d.setUint32(7, h.odo, true); }); }
     if (k === 'X') { const left = pairUntil > now() ? Math.ceil((pairUntil - now()) / 1000) : 0;
-      return pk(13, d => { d.setUint8(0, ch('X')); [4, 1, 1, Math.min(255, left), 1, 3].forEach((v, i) => d.setUint8(1 + i, v)); d.setUint16(7, rejected, true); d.setUint32(9, Math.floor((now() - t0) / 1000), true); }); }
+      return pk(19, d => { d.setUint8(0, ch('X')); [5, 1, 1, Math.min(255, left), 1, 3].forEach((v, i) => d.setUint8(1 + i, v)); d.setUint16(7, rejected, true);
+        d.setUint32(9, Math.floor((now() - t0) / 1000), true); d.setUint32(13, LOG, true); d.setUint16(17, lastSeq, true); }); }
+    if (k === 'K') return pk(11, d => { d.setUint8(0, ch('K')); d.setInt16(1, tC === null ? -32768 : Math.round(tC * 10), true); d.setUint16(3, Math.round(tMv), true);
+      [tSt, tC === null && tc.n >= 2 ? 2 : 0, tc.n, tc.warn, tc.alarm, tc.led].forEach((v, i) => d.setUint8(5 + i, v)); });
+    if (k === 'Z') return pk(18, d => { d.setUint8(0, ch('Z')); d.setUint8(1, tc.n); tc.pt.slice(0, tc.n).sort((a, b) => a.mv - b.mv).forEach((p, i) => { d.setUint16(2 + i * 4, p.mv, true); d.setInt16(4 + i * 4, p.c, true); }); });
+    if (k[0] === 'R') { const t = tripsLog.find(x => x.s === +k.slice(1)); if (!t) return null;
+      return pk(20, d => { d.setUint8(0, ch('R')); d.setUint16(1, t.s, true); d.setUint32(3, t.e, true); d.setUint8(7, t.m & 255); d.setUint8(8, (t.m >> 8) & 255); d.setUint8(9, t.m >> 16);
+        d.setUint16(10, t.d, true); d.setUint8(12, Math.min(255, t.i)); d.setUint8(13, t.v); d.setUint8(14, Math.round(t.r / 50)); d.setUint8(15, t.t === null ? 0 : t.t + 40);
+        d.setUint8(16, 0); d.setUint16(17, 0, true); d.setUint8(19, t.fl); }); }
     if (k === 'E') return pk(3, d => { d.setUint8(0, ch('E')); d.setUint8(1, ch(err[0])); d.setUint8(2, err[1]); });
-    if (k === 'T') return pk(12, d => { d.setUint8(0, ch('T')); d.setUint32(1, c.odo - trip.start, true); d.setUint32(5, Math.floor(trip.ms / 1000), true); d.setUint16(9, trip.maxRpm, true); d.setUint8(11, trip.maxSpd); });
+    if (k === 'T') return pk(13, d => { d.setUint8(0, ch('T')); d.setUint32(1, (trip.open ? c.odo : trip.end || c.odo) - trip.start, true); d.setUint32(5, Math.floor(trip.ms / 1000), true);
+      d.setUint16(9, trip.maxRpm, true); d.setUint8(11, trip.maxSpd); d.setUint8(12, trip.maxT ? trip.maxT + 40 : 0); });
   }
   function addHist(what, e) { hist.unshift({ what, ep:e, odo:c.odo }); if (hist.length > 12) hist.pop(); for (let i = 0; i < hist.length; i++) pend.add('H' + i); pend.add('M'); }
   function handle(text) {
     const cmd = text[0], a = text.slice(1).split(',').filter(x => x !== '').map(Number), na = a.length, slot = na >= 1 && a[0] >= 0 && a[0] < 4, prof = na >= 1 && (a[0] === 0 || a[0] === 1);
     switch (cmd) {
-      case 'q': ['G', 'M', 'V0', 'V1', 'V2', 'V3', 'X', 'T'].forEach(k => pend.add(k)); hist.forEach((_, i) => pend.add('H' + i)); break;
+      case 'q': ['G', 'M', 'V0', 'V1', 'V2', 'V3', 'X', 'T', 'K', 'Z'].forEach(k => pend.add(k)); hist.forEach((_, i) => pend.add('H' + i)); break;
+      case 'c': if (na === 0) tc.n = 0; else if (na === 1) { if (a[0] >= 0 && a[0] < tc.n) { const p = tc.pt.slice(0, tc.n).sort((x, y) => x.mv - y.mv); p.splice(a[0], 1); tc.pt = p; tc.n--; } }
+        else { const p = tc.pt.slice(0, tc.n); const j = p.findIndex(x => Math.abs(x.mv - a[0]) <= 100); if (j >= 0) p[j] = { mv:a[0], c:a[1] }; else if (p.length < 4) p.push({ mv:a[0], c:a[1] });
+          tc.pt = p; tc.n = p.length; } pend.add('Z'); pend.add('K'); break;
+      case 'e': if (na === 3 && a[0] >= 60 && a[0] <= 130 && a[1] > a[0] && a[1] <= 140) { tc.warn = a[0]; tc.alarm = a[1]; tc.led = a[2] ? 1 : 0; pend.add('K'); } else { rejected++; err = ['e', 3]; pend.add('E'); } break;
+      case 'u': simMv = clamp(a[0] || 0, 0, 20000); pend.add('K'); break;
+      case 'h': syncNext = Math.max((a[0] || 0) + 1, 1); break;
       case 'C': break;
       case 'p': simRpm = clamp(a[0] || 0, 0, 12000); break;
       case 'v': simSpeed = clamp(a[0] || 0, 0, 250); break;
@@ -1347,7 +1647,7 @@ function DemoBoard(onPacket) {
       case 'a': if (a[0] >= 1 && a[0] <= 5) { anim = a[0]; animStart = now(); animLimit = 0; animRand = Math.floor(Math.random() * 1200); } else anim = 0; break;
       case 'P': c.ppk = clamp(a[0], 1, 60000); pend.add('M'); break;
       case 'I': c.src = a[0] ? 1 : 0; simRpm = 0; simSpeed = 0; pend.add('M'); break;
-      case 'j': trip = { start:c.odo, ms:0, maxRpm:0, maxSpd:0 }; pend.add('T'); break;
+      case 'j': tripClose(); trip = { start:c.odo, ms:0, maxRpm:0, maxSpd:0, maxT:0, idle:0, fl:0, open:false, seq:0, ep:0, still:0 }; pend.add('T'); break;
       case 'W': break;
       case 'w': if (na && a[0] > 0) { previewRpm = clamp(a[0], 0, 12000); previewUntil = now() + 1500; } else previewUntil = 0; break;
       case 'Q': pairUntil = now() + 120000; pend.add('X'); break;
@@ -1356,12 +1656,36 @@ function DemoBoard(onPacket) {
       default: rejected++; err = [cmd, 1]; pend.add('E'); pend.add('X');
     }
   }
+  function tripClose() {
+    if (!trip.open) return; trip.open = false; trip.end = c.odo;
+    const m = c.odo - trip.start;
+    if (m < 200 && trip.ms < 60000) return;
+    tripsLog.push({ s:trip.seq, e:trip.ep, m, d:Math.round(trip.ms / 1000), i:Math.round(trip.idle / 60000), v:trip.maxSpd, r:trip.maxRpm, t:trip.maxT || null, fl:trip.fl });
+    lastSeq = trip.seq; syncNext = trip.seq; pend.add('X');
+  }
   const timer = setInterval(() => {
     const t = now(), dt = t - last; last = t;
+    // temperatūra
+    engT += ((simRpm > 400 ? 88 + simRpm / 700 : 22) - engT) * Math.min(1, dt / (simRpm > 400 ? 20000 : 60000));
+    const target = simMv || mvOf(engT); tMv = tMv ? tMv + (target - tMv) * .2 : target;
+    tC = tc.n >= 2 ? cOf(tMv) : null;
+    const pSt = tSt; tSt = 0;
+    if (tC !== null) { const cc = Math.round(tC); if (cc >= tc.alarm || (pSt === 2 && cc > tc.alarm - 3)) tSt = 2; else if (cc >= tc.warn || (pSt >= 1 && cc > tc.warn - 3)) tSt = 1; }
+    if (tSt !== pSt) pend.add('K');
+    if (t - lastK >= 500) { lastK = t; pend.add('K'); }
+    // brauciens
+    if (!trip.open && (simSpeed > 0 || simRpm > 400)) trip = { start:c.odo, ms:0, maxRpm:0, maxSpd:0, maxT:0, idle:0, fl:0, open:true, seq:lastSeq + 1, ep:ep(), still:0 };
+    if (trip.open) {
+      if (simSpeed > 0) trip.ms += dt; else trip.idle += dt;
+      if (tC !== null) trip.maxT = Math.max(trip.maxT, Math.round(tC));
+      if (tSt) trip.fl |= tSt;
+      trip.still = simSpeed > 0 || simRpm > 400 ? 0 : trip.still + dt;
+      if (trip.still > 20000) { trip.idle -= trip.still; tripClose(); }
+    }
+    if (syncNext && syncNext <= lastSeq) { const p = packet('R' + syncNext++); if (p) { onPacket(p); return; } }
     if (c.src === 0 && simSpeed) { mm += simSpeed * dt / 3.6; if (mm >= 1000) { const m = Math.floor(mm / 1000); mm -= m * 1000; c.odo += m; pulses += Math.round(m * c.ppk / 1000); } }
     const r = render();
-    if (simSpeed > 0 || r.rpm > 400) trip.ms += dt;
-    trip.maxRpm = Math.max(trip.maxRpm, simRpm); trip.maxSpd = Math.max(trip.maxSpd, simSpeed);
+    if (trip.open) { trip.maxRpm = Math.max(trip.maxRpm, simRpm); trip.maxSpd = Math.max(trip.maxSpd, simSpeed); }
     const k = pend.values().next().value;
     if (k) { pend.delete(k); const p = packet(k); if (p) onPacket(p); return; }
     if (t - lastT >= 1000) { lastT = t; onPacket(packet('T')); return; }
