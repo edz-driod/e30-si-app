@@ -99,6 +99,11 @@
 #error "Šai programmai vajag esp32 kodolu 4.x (Boards Manager)"
 #endif
 
+// Arduino IDE pati ieliek funkciju prototipus pirms pirmās funkcijas, t.i.
+// pirms vēlāk definētajām struktūrām. Struktūras, kas ir funkciju parametros,
+// tāpēc jāpiesaka jau šeit.
+struct TripRec;
+
 #define FW_VER  5
 #ifndef DEV_BUILD
 #define DEV_BUILD 1           // maketplate: 1 (simulācija u.c. no telefona); pārdošanas platēm 0
@@ -298,6 +303,7 @@ struct __attribute__((packed)) TripRec {
   uint16_t fuel10ml;        // 10 ml, 0 = nav
   uint8_t  flags;           // 1 brīdinājums, 2 trauksme, 4 brauciens turpinās
 };
+static_assert(sizeof(TripRec) == 19, "TripRec jābūt 19 B (faila /trips.bin formāts)");
 struct __attribute__((packed)) TripRecPkt { char t; TripRec r; };   // 'R'
 struct __attribute__((packed)) ErrPkt {
   char     t;               // 'E'
