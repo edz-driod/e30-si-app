@@ -21,6 +21,17 @@
 
 PIN redzams USB Serial Monitor pēc ieslēgšanas, kā arī ar komandu `#pin`. Ar `#pin123456` to var nomainīt. Rūpnīcā PIN uzdrukāsim uz plates uzlīmes, baltajā S/N + PIN laukā.
 
+## Izdarīts v6
+
+| Kas | Kā |
+|---|---|
+| Atjaunināšana tikai ar PIN | OTA īpašībai vajag MITM autentificētu (PIN) savienojumu, tāpat kā komandām. |
+| Atjaunināšana tikai stāvot | Plate sāk OTA tikai tad, ja apgriezieni un ātrums ir 0. |
+| Bojāts fails netiek palaists | Plate pārbauda SHA-256 un ESP32 programmas attēlu, pirms to iestata startam. Ja kaut kas nesakrīt, paliek vecā programma. |
+| Atgriešanās | Ja kodolā ieslēgta atgriešanās (rollback), jauno programmu apstiprina tikai pēc 10 s darba ar Bluetooth. |
+
+OTA vēl nav parakstīts: ar PIN pievienots telefons var ielādēt jebkuru programmu. Prototipiem tas der, pārdošanas platēm skat. 6. punktu zemāk.
+
 ## Pirms pārdošanas (ESP32-S3 plate)
 
 eFuse iestatījumi ir **neatgriezeniski**, tāpēc tos dara tikai gatavām pārdošanas platēm, nevis prototipam.

@@ -1,6 +1,24 @@
 /*
-  E30 SI plate – programma v5 (maketplatei)
+  E30 SI plate – programma v6 (maketplatei un jaunajai SI platei)
   ESP32 + 74HC595 + 9 LED, vadība no telefona pa Bluetooth (BLE).
+
+  v6: akumulatora spriegums un programmas atjaunināšana pa Bluetooth (OTA)
+    - Spriegums no +30 (ST1 7) caur dalītāju 1M/220k: jaunajā platē GPIO1
+      (moduļa kontakts 39), maketplatē GPIO35 (ja pieslēdz tādu pašu dalītāju).
+      Plate mēra aiz aizsardzības diodes – lietotnē vienreiz kalibrē pēc
+      multimetra (komanda N). Brīdinājumi: zem 12,0 V ar izslēgtu dzinēju,
+      zem 13,0 V, kad dzinējs griežas ilgāk par 20 s, virs 15,0 V.
+      Iedarbinot dzinēju, plate pieraksta zemāko spriegumu (akumulatora stāvoklim).
+      Braucienu žurnālā – zemākais spriegums braucienā (ieskaitot iedarbināšanu).
+    - OTA: lietotne sūta .bin failu pa atsevišķu Bluetooth īpašību (tikai ar
+      PIN pievienots telefons, tikai stāvot ar izslēgtu dzinēju). Plate pārbauda
+      SHA-256 un pati pārstartējas. Ja jaunā programma 20 s laikā nesāk strādāt
+      un kodolā ir ieslēgta atgriešanās (rollback), palaižas iepriekšējā versija.
+      .bin: Arduino IDE → Sketch → Export Compiled Binary.
+      Partition Scheme: maketplatei "Minimal SPIFFS (1.9MB APP with OTA)",
+      jaunajai platei (ESP32-S3, 8 MB) "8M with spiffs (3MB APP/1.5MB SPIFFS)".
+      Pirmo reizi šo shēmu jāuzflešo ar USB vadu; nobraukums, PIN un
+      iestatījumi paliek, braucienu žurnāls sāksies no jauna.
 
   v5: dzesēšanas šķidruma temperatūra un braucienu žurnāls
     - Temperatūra no paneļa devēja līnijas (ST1 14) caur dalītāju 100k/22k.
@@ -73,6 +91,9 @@
     c1             dzēst 2. punktu (indekss)   c   dzēst visus punktus
     e105,112,1     brīdinājums °C, trauksme °C, rādīt uz LED 0/1
     u3400          [dev] simulētais devēja spriegums, mV
+    N12450         akumulators: multimetrs tagad rāda 12,45 V (kalibrē); N – nodzēst
+    n120,130,150   robežas ×0,1 V: zems (izslēgts), nelādē (strādā), par augstu
+    B12600         [dev] simulētais akumulatora spriegums, mV (B0 – nav)
     h12            sūtīt braucienus, kuru numurs > 12
     Q              atvērt telefona pievienošanu uz 2 min
     U              aizmirst visus telefonus  F             [dev] rūpnīcas iestatījumi
@@ -85,12 +106,19 @@
     'L' dzīvie dati, 'T' brauciens, 'G' indikators, 'M' pārējais,
     'V' viens serviss, 'H' viens vēstures ieraksts,
     'X' drošība un plate (v4), 'E' noraidīta komanda (v4),
-    'K' temperatūra (v5), 'Z' kalibrēšanas punkti (v5), 'R' viens brauciens (v5).
+    'K' temperatūra (v5), 'Z' kalibrēšanas punkti (v5), 'R' viens brauciens (v5),
+    'B' akumulators (v6), 'O' atjaunināšanas stāvoklis (v6).
+
+  OTA īpašība (v6, rakstīšana ar atbildi, tikai ar PIN), pirmais baits = darbība:
+    'B' + u32 izmērs + 32 B SHA-256   sākt     'D' + u32 nobīde + dati   daļa
+    'E'                               beigt    'A'                       atcelt
 */
 
 #include <Arduino.h>
 #include <BLE.h>
 #include <Preferences.h>
+#include <Update.h>
+#include <esp_ota_ops.h>
 #include <vector>
 #include <algorithm>
 #include <LittleFS.h>
@@ -103,8 +131,10 @@
 // pirms vēlāk definētajām struktūrām. Struktūras, kas ir funkciju parametros,
 // tāpēc jāpiesaka jau šeit.
 struct TripRec;
+// Kodola āķis (C saite): atgriešanās pārbaudi atliekam līdz confirmFirmware()
+extern "C" bool verifyRollbackLater();
 
-#define FW_VER  5
+#define FW_VER  6
 #ifndef DEV_BUILD
 #define DEV_BUILD 1           // maketplate: 1 (simulācija u.c. no telefona); pārdošanas platēm 0
 #endif
@@ -115,6 +145,21 @@ struct TripRec;
 #define AUTH_TIMEOUT_MS 30000UL    // savienojums bez PIN tiek pārtraukts
 #endif
 #define MAX_BONDS 3
+#ifndef VBAT_WARN_MS
+#define VBAT_WARN_MS   10000UL      // zems / nelādē: cik ilgi jāturas, līdz brīdina
+#endif
+#ifndef VBAT_OVER_MS
+#define VBAT_OVER_MS   5000UL       // par augstu
+#endif
+#ifndef VBAT_CHARGE_MS
+#define VBAT_CHARGE_MS 20000UL      // pēc iedarbināšanas ģeneratoram dod laiku
+#endif
+#ifndef OTA_TIMEOUT_MS
+#define OTA_TIMEOUT_MS 30000UL      // OTA atceļ, ja tik ilgi nav datu
+#endif
+#ifndef OTA_CONFIRM_MS
+#define OTA_CONFIRM_MS 10000UL      // pēc OTA jaunā programma jānostrādā tik ilgi
+#endif
 #define MAX_CAL   4
 #define TRIP_N    200               // braucieni platē (riņķī)
 #ifndef TRIP_END_MS
@@ -136,14 +181,18 @@ const int PIN_RPM    = 32;
 const int PIN_LIGHTS = 27;
 #if CONFIG_IDF_TARGET_ESP32S3
 const int PIN_TEMP   = 2;     // jaunā SI plate: TEMP_ADC (ST1 14 caur 100k/22k)
+const int PIN_VBAT   = 1;     // jaunā SI plate: VBAT_ADC (+30 caur 1M/220k, moduļa kontakts 39)
 #else
 const int PIN_TEMP   = 34;    // maketplate: ADC1, tikai ieeja
+const int PIN_VBAT   = 35;    // maketplate: ADC1, tikai ieeja (vajag tādu pašu dalītāju 1M/220k)
 #endif
 const float TEMP_DIV = (100.0f + 22.0f) / 22.0f;   // dalītājs uz plates
+const float VBAT_DIV = (1000.0f + 220.0f) / 220.0f;
 
 static const BLEUUID SVC_UUID  ("e30a0001-0000-4b1d-9c2a-e30515b00001");
 static const BLEUUID CMD_UUID  ("e30a0002-0000-4b1d-9c2a-e30515b00001");
 static const BLEUUID STATE_UUID("e30a0003-0000-4b1d-9c2a-e30515b00001");
+static const BLEUUID OTA_UUID  ("e30a0004-0000-4b1d-9c2a-e30515b00001");
 
 // LED biti: 0-4 zaļie, 5 dzeltenais, 6-8 sarkanie; 9/10 – uzraksti OIL SERVICE / INSPECTION
 const uint16_t ALL_LEDS   = 0x1FF;
@@ -310,10 +359,29 @@ struct __attribute__((packed)) ErrPkt {
   char     cmd;
   uint8_t  code;            // 1 nezināma, 2 tikai izstrādei, 3 nepareizi dati, 4 telefonu limits
 };
+struct __attribute__((packed)) VbatPkt {
+  char     t;               // 'B'
+  uint16_t mv;              // akumulatora spriegums ar kalibrāciju, mV (0 = nav mērījuma)
+  uint16_t crankMv;         // zemākais, pēdējo reizi iedarbinot, mV (0 = vēl nav)
+  int16_t  calMv;           // kalibrācijas nobīde, mV
+  uint8_t  state;           // 0 normāli, 1 zems (dzinējs izslēgts), 2 nelādē, 3 par augstu
+  uint8_t  fault;           // 0 nav, 1 nav mērījuma
+  uint8_t  low, charge, over;   // robežas ×0,1 V
+  uint8_t  engine;          // 1 = dzinējs griežas
+};
+struct __attribute__((packed)) OtaPkt {
+  char     t;               // 'O'
+  uint8_t  state;           // 0 nav, 1 notiek, 2 gatavs (plate pārstartējas), 3 kļūda
+  uint8_t  err;             // 1 dzinējs/kustība, 2 nevar sākt, 3 secība, 4 rakstīšana, 5 garums, 6 pārbaude, 7 noildze, 8 nav sākts
+  uint32_t off;             // saņemtie baiti
+  uint16_t mtu;             // savienojuma MTU (datu daļa ≤ MTU − 8)
+};
 static_assert(sizeof(LivePkt) <= 20, "LivePkt");
 static_assert(sizeof(SecPkt) <= 20, "SecPkt");
 static_assert(sizeof(TempPkt) <= 20, "TempPkt");
 static_assert(sizeof(CalPkt) <= 20, "CalPkt");
+static_assert(sizeof(VbatPkt) <= 20, "VbatPkt");
+static_assert(sizeof(OtaPkt) <= 20, "OtaPkt");
 static_assert(sizeof(TripRec) == 19, "TripRec");
 static_assert(sizeof(TripRecPkt) == 20, "TripRecPkt");
 static_assert(sizeof(TripPkt) <= 20, "TripPkt");
@@ -325,13 +393,14 @@ static_assert(sizeof(HistPkt) <= 20, "HistPkt");
 enum : uint16_t {
   P_LIVE = 1, P_TRIP = 2, P_GEAR = 4, P_MISC = 8,
   P_SVC0 = 16, P_SVC_ALL = 16 | 32 | 64 | 128, P_HIST = 256, P_SEC = 512, P_ERR = 1024,
-  P_TEMP = 2048, P_CAL = 4096, P_TRIPS = 8192,
-  P_ALL = 0x3FF | P_TEMP | P_CAL   // viss, izņemot kļūdu un braucienu sūtīšanu
+  P_TEMP = 2048, P_CAL = 4096, P_TRIPS = 8192, P_VBAT = 16384, P_OTA = 32768,
+  P_ALL = 0x3FF | P_TEMP | P_CAL | P_VBAT   // viss, izņemot kļūdu, braucienu sūtīšanu un OTA
 };
 
 // ---------------------------------------------------------------- stāvoklis
 BLECharacteristic cmdChr;
 BLECharacteristic stateChr;
+BLECharacteristic otaChr;
 BLEServer bleServer;
 BLESecurity bleSec;
 QueueHandle_t cmdQueue;
@@ -447,6 +516,142 @@ void measureTemp() {
 }
 uint8_t tempByte() { return tempC10 == INT16_MIN ? 0 : (uint8_t)constrain(tempC10 / 10 + 40, 1, 255); }
 
+// ---------------------------------------------------------------- akumulators
+struct __attribute__((packed)) VbatCfg {
+  uint8_t ver;              // 1
+  int16_t calMv;            // nobīde pret multimetru (diode, vadi, ADC), mV
+  uint8_t low, charge, over;    // ×0,1 V
+};
+VbatCfg  vcfg;
+float    vbatRaw = -1;        // filtrēts mērījums bez kalibrācijas, mV (-1 = vēl nav)
+float    vbatMv = -1;         // ar kalibrāciju, mV (-1 = nav mērījuma)
+uint16_t simVbatMv = 0;       // [dev] simulācijā
+uint16_t crankMv = 0;         // zemākais spriegums pēdējā iedarbināšanā
+uint32_t crankEndMs = 0;      // kad beidzās iedarbināšana
+bool     crankNew = false;    // braucienu žurnālam vēl nav pieskaitīts
+uint8_t  vState = 0, vFault = 1;
+bool     engineOn = false;
+uint32_t engineOnSince = 0;
+uint8_t  tripMinVbat = 0;     // ×0,1 V, 0 = nav
+
+void vbatDefaults() { vcfg = { 1, 0, 120, 130, 150 }; }
+void saveVbat() { prefs.putBytes("vcfg", &vcfg, sizeof(vcfg)); }
+void loadVbat() {
+  if (prefs.getBytesLength("vcfg") == sizeof(vcfg)) prefs.getBytes("vcfg", &vcfg, sizeof(vcfg));
+  if (vcfg.ver != 1 || !(vcfg.low < vcfg.charge && vcfg.charge < vcfg.over)) vbatDefaults();
+}
+uint8_t vbatByte() { return vbatMv < 0 ? 0 : (uint8_t)constrain(lroundf(vbatMv / 100.0f), 1, 255); }
+
+void measureVbat() {
+  static uint32_t last = 0, wantSince = 0, turnSince = 0, stopSince = 0;
+  static uint8_t want = 0;
+  static bool cranking = false;
+  static float crankMin = 0;
+  uint32_t now = millis();
+  if (now - last < 100) return;
+  last = now;
+  float raw = cfg.src == 1 ? analogReadMilliVolts(PIN_VBAT) * VBAT_DIV : (float)simVbatMv;
+  // filtrs; no "nav sprieguma" uz īstu vērtību pārejam uzreiz, nevis lēnām
+  vbatRaw = (vbatRaw < 3000 || raw < 3000) ? raw : vbatRaw + (raw - vbatRaw) * 0.3f;
+  uint8_t f = (cfg.src == 0 && simVbatMv == 0) || vbatRaw < 3000 ? 1 : 0;   // nav sprieguma / dalītāja
+  vbatMv = f ? -1 : vbatRaw + vcfg.calMv;
+
+  // dzinējs: griežas, ja > 400 apgr./min; iedarbināšana = no pirmajiem impulsiem līdz 2 s stabilai darbībai
+  bool on = srcRpm > 400;
+  if (on != engineOn) { engineOn = on; engineOnSince = now; pending |= P_VBAT; }
+  if (!cranking && !engineOn && srcRpm > 0) { cranking = true; crankMin = 1e9f; turnSince = now; stopSince = 0; }
+  if (cranking) {
+    if (vbatMv > 0 && vbatMv < crankMin) crankMin = vbatMv;
+    bool done = engineOn && now - engineOnSince >= 2000;
+    if (srcRpm == 0) { if (!stopSince) stopSince = now; } else stopSince = 0;
+    bool failed = stopSince && now - stopSince >= 3000;
+    if (done || failed || now - turnSince > 30000) {
+      cranking = false;
+      if (crankMin < 1e8f) { crankMv = (uint16_t)crankMin; crankEndMs = now; crankNew = true; pending |= P_VBAT; }
+    }
+  }
+
+  // brīdinājumi ar aizturi un 0,2 V histerēzi
+  uint8_t w = 0;
+  if (!f) {
+    float mv = vbatMv, lo = vcfg.low * 100.0f, ch = vcfg.charge * 100.0f, ov = vcfg.over * 100.0f;
+    if (mv > ov || (vState == 3 && mv > ov - 200)) w = 3;
+    else if (engineOn && now - engineOnSince >= VBAT_CHARGE_MS && (mv < ch || (vState == 2 && mv < ch + 200))) w = 2;
+    else if (!engineOn && !cranking && (mv < lo || (vState == 1 && mv < lo + 200))) w = 1;
+  }
+  if (w != want) { want = w; wantSince = now; }
+  uint32_t delayMs = want == 3 ? VBAT_OVER_MS : VBAT_WARN_MS;
+  uint8_t st = vState;
+  if (want == 0) st = 0;
+  else if (want != vState && now - wantSince >= delayMs) st = want;
+  if (st != vState || f != vFault) pending |= P_VBAT;
+  vState = st; vFault = f;
+}
+
+// ---------------------------------------------------------------- OTA (atjaunināšana pa Bluetooth)
+volatile uint8_t  otaState = 0;   // 0 nav, 1 notiek, 2 gatavs (pārstartē), 3 kļūda
+volatile uint8_t  otaErr = 0;
+volatile uint32_t otaSize = 0, otaOff = 0, otaLastMs = 0;
+volatile bool     otaNotify = false;
+uint32_t otaRestartAt = 0;
+uint8_t  otaBuf[520];
+
+void otaFail(uint8_t e) {
+  if (otaState == 1) Update.abort();
+  otaState = 3; otaErr = e; otaNotify = true;
+}
+// Izsauc BLE uzdevums. Telefons saņem atbildi, kad funkcija beidzas – tā ir plūsmas kontrole.
+void otaWrite(const uint8_t *d, size_t n) {
+  if (!n) return;
+  otaLastMs = millis();
+  switch (d[0]) {
+    case 'B': {
+      if (n != 37) { otaFail(2); return; }
+      if (srcRpm || srcSpeed) { otaFail(1); return; }      // tikai stāvot ar izslēgtu dzinēju
+      if (otaState == 1) Update.abort();
+      uint32_t size;
+      memcpy(&size, d + 1, 4);
+      char hex[65];
+      for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", d[5 + i]);
+      if (!size || !Update.begin(size)) { Serial.printf("OTA: nevar sākt (%s)\n", Update.errorString()); otaState = 0; otaFail(2); return; }
+      otaState = 1;
+      if (!Update.setSHA256(hex)) { otaFail(2); return; }
+      otaSize = size; otaOff = 0; otaErr = 0; otaNotify = true;
+      Serial.printf("OTA: sāk, %lu B\n", (unsigned long)size);
+      break;
+    }
+    case 'D': {
+      if (otaState != 1) { if (otaState != 3) otaFail(8); return; }
+      if (n < 6) { otaFail(3); return; }
+      uint32_t off;
+      memcpy(&off, d + 1, 4);
+      size_t len = n - 5;
+      if (off != otaOff) { otaFail(3); return; }
+      if (otaOff + len > otaSize || len > sizeof(otaBuf)) { otaFail(5); return; }
+      memcpy(otaBuf, d + 5, len);
+      if (Update.write(otaBuf, len) != len) { Serial.printf("OTA: rakstīšana (%s)\n", Update.errorString()); otaFail(4); return; }
+      otaOff = otaOff + len;
+      if ((otaOff & 0xFFFF) < len) otaNotify = true;        // progress ik pēc ~64 KB
+      break;
+    }
+    case 'E':
+      if (otaState != 1) { otaFail(8); return; }
+      if (otaOff != otaSize) { otaFail(5); return; }
+      if (!Update.end()) {                                  // pārbauda SHA-256 un programmas attēlu
+        Serial.printf("OTA: pārbaude neizdevās (%s)\n", Update.errorString());
+        otaState = 3; otaErr = 6; otaNotify = true;
+        return;
+      }
+      otaState = 2; otaNotify = true;
+      Serial.println("OTA: gatavs, plate pārstartēsies");
+      break;
+    case 'A':
+      if (otaState == 1) Update.abort();
+      otaState = 0; otaErr = 0; otaNotify = true;
+      break;
+  }
+}
+
 // ---------------------------------------------------------------- braucienu žurnāls
 // /trips.bin: galvene (4 B 'E3TR' + 4 B žurnāla id) + TRIP_N ieraksti riņķī; vieta = (seq-1) % TRIP_N
 const char *TRIP_FILE = "/trips.bin";
@@ -510,7 +715,7 @@ void tripFill() {
   cur.maxSpeed = tripMaxSpeed;
   cur.maxRpm50 = (uint8_t)std::min<uint32_t>((tripMaxRpm + 25) / 50, 255);
   cur.maxTemp = tripMaxTemp;
-  cur.minVbat = 0;          // jaunajā platē – akumulatora spriegums
+  cur.minVbat = tripMinVbat;
   cur.fuel10ml = 0;         // vēlāk – sprauslas signāls
   cur.flags = tripFlags | (tripOpen ? 4 : 0);
 }
@@ -533,6 +738,7 @@ void tripStart() {
   if (!cur.epoch && noClockN < 8) noClock[noClockN++] = { cur.seq, tripStartMs };
   tripStartOdo = tripEndOdo = tripCkOdo = cfg.odoM;
   tripDriveMs = tripIdleMs = 0; tripMaxRpm = 0; tripMaxSpeed = 0; tripMaxTemp = 0; tripFlags = 0;
+  tripMinVbat = 0;
   tripCkMs = tripStartMs;
   pending |= P_TRIP;
 }
@@ -562,6 +768,14 @@ void tripUpdate(uint32_t dt) {
   if (srcSpeed > tripMaxSpeed) tripMaxSpeed = srcSpeed;
   uint8_t tb = tempByte();
   if (tb > tripMaxTemp) tripMaxTemp = tb;
+  uint8_t vb = vbatByte();
+  if (vb && (!tripMinVbat || vb < tripMinVbat)) tripMinVbat = vb;
+  // iedarbināšanas kritumu (tā beidzas ~2 s pēc brauciena sākuma) pieskaitām braucienam
+  if (crankNew) {
+    crankNew = false;
+    uint8_t cb = (uint8_t)constrain((crankMv + 50) / 100, 1, 255);
+    if (now - crankEndMs < 60000 && (!tripMinVbat || cb < tripMinVbat)) tripMinVbat = cb;
+  }
   if (tState == 1) tripFlags |= 1;
   if (tState == 2) tripFlags |= 2;
   if (stillSince && now - stillSince >= TRIP_END_MS) { tripClose(now - stillSince); stillSince = 0; return; }
@@ -855,6 +1069,12 @@ void render() {
   bool tAlarm = tState == 2 && tcfg.led, tWarn = tState == 1 && tcfg.led;
   if (tAlarm) { uint32_t ph = now % 1000; mask = (ph < 110 || (ph >= 220 && ph < 330)) ? ALL_LEDS : 0; }
   else if (tWarn && !anim && !shiftOn) mask = ((now / 600) % 2) ? RED_LEDS : 0;
+  // OTA: josla pildās līdz ar saņemto daļu
+  if (otaState == 1 && otaSize) {
+    uint32_t k = (uint32_t)((uint64_t)otaOff * 9 / otaSize);
+    mask = (uint16_t)((1u << k) - 1);
+    if (k < 9 && (now / 250) % 2) mask |= (uint16_t)(1u << k);
+  }
 
   uint32_t duty = (uint32_t)(isNight() ? cfg.nightPct : cfg.dayPct) * 256 / 100;
   if (tAlarm && duty < 154) duty = 154;      // trauksmi rāda vismaz 60 % spilgti
@@ -916,7 +1136,7 @@ void reject(char cmd, uint8_t code) {
   Serial.printf("Komanda noraidīta: %c (%s)\n", cmd, why[code < 5 ? code : 0]);
 }
 
-bool isDevCmd(char c) { return c && strchr("pvkIFu", c) != nullptr; }
+bool isDevCmd(char c) { return c && strchr("pvkIFuB", c) != nullptr; }
 bool pairOpen() { return knownBonds.empty() || (pairUntil && (int32_t)(pairUntil - millis()) > 0); }
 void openPairing() { pairUntil = millis() + PAIR_WINDOW_MS; pending |= P_SEC; Serial.println("Telefona pievienošana atvērta uz 2 min"); }
 void forgetPhones() {
@@ -932,6 +1152,8 @@ void factoryReset() {
   setDefaults();
   tempDefaults();
   saveTemp();
+  vbatDefaults();
+  saveVbat();
   tripOpen = false;
   if (tripsOk) tripsCreate();          // jauns žurnāla id – telefons sāks jaunu vēsturi
   if (!DEV_BUILD) cfg.src = 1;
@@ -1071,6 +1293,20 @@ void handleCmd(const char *c, bool usb) {
       } else reject(cmd, 3);
       break;
     case 'u': simTempMv = (uint16_t)clampLL(a[0], 0, 20000); pending |= P_TEMP; break;
+    case 'B': simVbatMv = (uint16_t)clampLL(a[0], 0, 20000); pending |= P_VBAT; break;
+    case 'N':                              // N12450 = multimetrs tagad rāda 12,45 V; N = bez kalibrācijas
+      if (na == 0) vcfg.calMv = 0;
+      else if (na == 1 && a[0] >= 5000 && a[0] <= 20000 && vbatRaw >= 3000) vcfg.calMv = (int16_t)clampLL(a[0] - lroundf(vbatRaw), -2000, 2000);
+      else { reject(cmd, 3); return; }
+      if (vbatRaw >= 3000) vbatMv = vbatRaw + vcfg.calMv;
+      saveVbat(); pending |= P_VBAT;
+      break;
+    case 'n':
+      if (na == 3 && a[0] >= 100 && a[0] < a[1] && a[1] < a[2] && a[1] <= 145 && a[2] <= 170) {
+        vcfg.low = (uint8_t)a[0]; vcfg.charge = (uint8_t)a[1]; vcfg.over = (uint8_t)a[2];
+        saveVbat(); pending |= P_VBAT;
+      } else reject(cmd, 3);
+      break;
     case 'h':
       if (lastSeq) {
         uint16_t from = (uint16_t)clampLL(a[0], 0, 65535) + 1;
@@ -1182,6 +1418,15 @@ void setupBle() {
   zero[0] = 'L';
   stateChr.setValue(zero, sizeof(zero));
 
+  // v6: programmas atjaunināšana – arī tikai ar PIN
+  otaChr = svc.createCharacteristic(OTA_UUID, BLEProperty::Write, BLEPermission::WriteAuthenticated);
+  otaChr.setDescription("Atjauninajums");
+  otaChr.onWrite([](BLECharacteristic &chr, const BLEConnInfo &conn) {
+    size_t len = 0;
+    const uint8_t *data = chr.getValue(&len);
+    if (data && len) otaWrite(data, len);
+  });
+
   s = bleServer.start();
   if (!s) { Serial.printf("Serveris neizdevās: %s\n", s.toString()); return; }
 
@@ -1264,6 +1509,21 @@ void publish() {
     sendPkt(&x, sizeof(x));
     return;
   }
+  if (pending & P_OTA) {
+    pending &= ~P_OTA;
+    uint16_t mtu = 0;
+    for (const BLEConnInfo &c : bleServer.getConnections()) { mtu = c.getMTU(); break; }
+    OtaPkt o = { 'O', otaState, otaErr, otaOff, mtu };
+    sendPkt(&o, sizeof(o));
+    return;
+  }
+  if (pending & P_VBAT) {
+    pending &= ~P_VBAT;
+    VbatPkt b = { 'B', (uint16_t)(vbatMv < 0 ? 0 : std::min(vbatMv, 65535.0f)), crankMv, vcfg.calMv,
+                  vState, vFault, vcfg.low, vcfg.charge, vcfg.over, (uint8_t)(engineOn ? 1 : 0) };
+    sendPkt(&b, sizeof(b));
+    return;
+  }
   if (pending & P_TEMP) {
     pending &= ~P_TEMP;
     TempPkt k = { 'K', tempC10, (uint16_t)(tempMv < 0 ? 0 : std::min(tempMv, 65535.0f)), tState, tFault, tcfg.n, tcfg.warn, tcfg.alarm, tcfg.led };
@@ -1339,6 +1599,12 @@ void publish() {
     lastTemp = now; lastTc = tempC10; lastTmv = tempMv;
     pending |= P_TEMP;
   }
+  static uint32_t lastVb = 0;
+  static float lastVmv = 0;
+  if (now - lastVb >= 500 && (fabsf(vbatMv - lastVmv) > 50 || now - lastVb >= 3000)) {
+    lastVb = now; lastVmv = vbatMv;
+    pending |= P_VBAT;
+  }
   static uint32_t lastTrip = 0;
   static TripPkt lastT = {};
   if ((pending & P_TRIP) || now - lastTrip >= 1000) {
@@ -1374,6 +1640,36 @@ void publish() {
   sendPkt(&L, sizeof(L));
 }
 
+// ---------------------------------------------------------------- OTA cikls
+void otaLoop() {
+  uint32_t now = millis();
+  if (otaNotify) { otaNotify = false; pending |= P_OTA; }
+  if (otaState == 1 && now - otaLastMs > OTA_TIMEOUT_MS) { otaFail(7); Serial.println("OTA: noildze – atcelts"); }
+  if (otaState == 2) {
+    if (!otaRestartAt) {
+      otaRestartAt = now + 1500;                          // lai telefons paspēj saņemt 'O' paketi
+      if (dirty) saveNow();
+      if (tripOpen && tripWorthy()) tripSave();
+    } else if ((int32_t)(now - otaRestartAt) >= 0) {
+      ESP.restart();
+    }
+  }
+}
+// Ja kodolā ieslēgta atgriešanās (rollback), jauno programmu apstiprinām tikai pēc 10 s darba ar Bluetooth.
+// Ja tā pirms tam nokārās vai pārstartējās, palaižas iepriekšējā versija.
+extern "C" bool verifyRollbackLater() { return true; }
+void confirmFirmware() {
+  static bool done = false;
+  if (done || millis() < OTA_CONFIRM_MS) return;
+  done = true;
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  esp_ota_img_states_t st;
+  if (run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) {
+    if (bleOk) { esp_ota_mark_app_valid_cancel_rollback(); Serial.println("Jaunā programma apstiprināta"); }
+    else { Serial.println("Bluetooth nestrādā – atgriežas iepriekšējā programma"); esp_ota_mark_app_invalid_rollback_and_reboot(); }
+  }
+}
+
 // ---------------------------------------------------------------- setup/loop
 void setup() {
   Serial.begin(115200);
@@ -1393,6 +1689,7 @@ void setup() {
   prefs.begin("e30si", false);
   loadConfig();
   loadTemp();
+  loadVbat();
   tripStartOdo = tripEndOdo = cfg.odoM;
   loadPin();
   tripsBegin();
@@ -1418,6 +1715,9 @@ void loop() {
   checkSecurity();
   measureInputs();
   measureTemp();
+  measureVbat();
+  otaLoop();
+  confirmFirmware();
   render();
   if (dirty && millis() - dirtyAt > 2000) saveNow();
   publish();

@@ -2,9 +2,10 @@
 
 Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) platei ar Bluetooth.
 
-- `index.html` – lietotne v5. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
-- `firmware/si_ble_app/` – ESP32 programma v5 (Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x,
-  Partition Scheme ar SPIFFS – noklusētā der, tur glabājas braucienu žurnāls).
+- `index.html` – lietotne v6. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
+- `firmware/si_ble_app/` – ESP32 programma v6 (Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x).
+  Partition Scheme ar OTA un SPIFFS: maketplatei "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)",
+  ESP32-S3 platei (8 MB) "8M with spiffs (3MB APP/1.5MB SPIFFS)". SPIFFS daļā glabājas braucienu žurnāls.
 - `DROSIBA.md` – drošība: kas izdarīts un kas vēl jādara pirms pārdošanas.
 
 ## Pirmā savienošana (v4)
@@ -35,6 +36,24 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
   Atslēdzas 3 °C zem robežas.
 - Brauciens sākas, kad auto kustas vai dzinējs griežas, beidzas pēc 5 min stāvēšanas ar izslēgtu dzinēju vai ar
   „Sākt no jauna”. Plate glabā pēdējos 200, telefons – visu vēsturi (pa mēnešiem, CSV eksports).
+
+## Akumulators un atjaunināšana (v6)
+
+- Plate mēra +30 (ST1 7) caur dalītāju 1M/220k: ESP32-S3 platē GPIO1, maketplatē GPIO35.
+  Mēra aiz aizsardzības diodes, tāpēc Iestatījumi → Akumulators → „Kalibrēt pēc multimetra” (komanda `N`).
+- Brīdinājumi (robežas maināmas, komanda `n`): zem 12,0 V ar izslēgtu dzinēju (10 s), zem 13,0 V, kad dzinējs
+  griežas ilgāk par 20 s (10 s), virs 15,0 V (5 s). Histerēze 0,2 V.
+- Iedarbinot plate pieraksta zemāko spriegumu (labi ≥ 10,0 V, vājš akumulators < 9,6 V). Braucienu žurnālā –
+  zemākais spriegums braucienā, ieskaitot iedarbināšanu.
+- OTA: Arduino IDE → Sketch → Export Compiled Binary, lietotnē Iestatījumi → „Plates programmas atjaunināšana”,
+  izvēlas `si_ble_app.ino.bin`. Tikai ar PIN pievienots telefons, tikai stāvot ar izslēgtu dzinēju.
+  Plate pārbauda SHA-256, LED josla rāda progresu, beigās plate pārstartējas. Ja kodolā ieslēgta atgriešanās
+  (rollback), jaunā programma jāapstiprina 10 s laikā ar strādājošu Bluetooth, citādi palaižas iepriekšējā.
+- Pirmo reizi uz OTA shēmu jāpāriet ar USB vadu (Partition Scheme maiņa). Nobraukums, PIN un iestatījumi paliek
+  (NVS), braucienu žurnāls sākas no jauna.
+- Paketes: `B` akumulators (mV, iedarbinot mV, kalibrācija, stāvoklis, kļūda, robežas, dzinējs),
+  `O` atjaunināšana (stāvoklis, kļūda, saņemtie baiti, MTU). OTA īpašība `e30a0004-…`: `B`+izmērs+SHA-256,
+  `D`+nobīde+dati, `E`, `A`. Sīkāk – `si_ble_app.ino` sākumā.
 
 ## Izstrādātāja režīms
 
