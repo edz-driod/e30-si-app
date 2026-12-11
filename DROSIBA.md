@@ -17,7 +17,7 @@
 | Svešs nevar aizņemt plati | Savienojumu bez PIN plate pārtrauc pēc 30 s. |
 | Izstrādes komandas nav pārdošanas platēm | Simulācija, +km, signālu avots un rūpnīcas iestatījumi darbojas tikai, ja programma kompilēta ar `DEV_BUILD 1` (maketplate), vai no USB. Pārdošanas platēm `DEV_BUILD 0`, tāpēc no telefona kilometrus pielikt nevar. |
 | Izstrādātāja režīms lietotnē | Tikai paslēpj pogas, tā nav aizsardzība. Īstā robeža ir platē (skat. iepriekšējo rindu). |
-| Lietotnes lapa | Content-Security-Policy: lapa nevar ielādēt svešus skriptus un nevar sūtīt datus uz internetu. Atļauti tikai Google fonti. |
+| Lietotnes lapa | Content-Security-Policy: lapa nevar ielādēt svešus skriptus un nevar sūtīt datus uz internetu. Atļauti tikai Google fonti un pašas lapas manifests un ikonas (APK/instalēšanai). |
 
 PIN redzams USB Serial Monitor pēc ieslēgšanas, kā arī ar komandu `#pin`. Ar `#pin123456` to var nomainīt. Rūpnīcā PIN uzdrukāsim uz plates uzlīmes, baltajā S/N + PIN laukā.
 
