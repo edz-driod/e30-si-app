@@ -11,8 +11,11 @@
     - Gaismas (Kl. 58) lasa no TCA9555 pa I2C; ieslēgtas = augsts līmenis (maketplatē – zems).
     - Ieejām iekšējo pull-up nav: ārējie jau ir uz plates, un DIST līnijā (10k virknē)
       tas paceltu zemo līmeni virs atļautā.
-    - Vēl NAV: aizdedzes ieeja un miegs (LED deg arī ar izslēgtu aizdedzi – auto plati
-      ilgi stāvot atvienot), CAN, J5 ieejas/izejas, RTC, bremžu lampa.
+    - Aizdedze (+15, ST1 13): izslēdzot pēc 1 s beidz braucienu, saglabā datus un izslēdz
+      LED un +5VS; ieslēdzot – animācija un servisa rādījums. Bluetooth strādā arī
+      ar izslēgtu aizdedzi. Avotā "simulācija" aizdedzi neskatās (testiem ar USB vien).
+    - Vēl NAV: miegs (patēriņš stāvot paliek liels – auto plati ilgi stāvot atvienot),
+      CAN, J5 ieejas/izejas, RTC, bremžu lampa.
     Arduino IDE: plate "ESP32S3 Dev Module", USB CDC On Boot: Enabled,
       USB Mode: Hardware CDC and JTAG, Flash Size: 8MB, PSRAM: Disabled,
       Partition Scheme: "8M with spiffs (3MB APP/1.5MB SPIFFS)".
@@ -82,7 +85,8 @@
 
   Maketplates ieejas (iekšējais pull-up, aktīvs LOW):
     GPIO33 attāluma impulsi, GPIO32 apgriezienu impulsi, GPIO27 gaismas.
-  SI plates ieejas: GPIO12 attālums (ST1 5), GPIO11 apgriezieni (ST1 4), TCA9555 P03 gaismas (J3 3).
+  SI plates ieejas: GPIO12 attālums (ST1 5), GPIO11 apgriezieni (ST1 4), TCA9555 P03 gaismas (J3 3),
+    GPIO15 aizdedze (ST1 13, caur optronu: ieslēgta = LOW).
 
   Iestatījumi un nobraukums glabājas ESP32 atmiņā: 2 s pēc pēdējās izmaiņas,
   nobraukums ik pēc 1 km, vēsture uzreiz.
@@ -182,6 +186,12 @@ extern "C" bool verifyRollbackLater();
 #ifndef OTA_CONFIRM_MS
 #define OTA_CONFIRM_MS 10000UL      // pēc OTA jaunā programma jānostrādā tik ilgi
 #endif
+#ifndef IGN_OFF_MS
+#define IGN_OFF_MS 1000UL           // tik ilgi bez +15 = aizdedze izslēgta (īsu kritumu neskaita)
+#endif
+#ifndef IGN_ON_MS
+#define IGN_ON_MS  50UL
+#endif
 #define MAX_CAL   4
 #define TRIP_N    200               // braucieni platē (riņķī)
 #ifndef TRIP_END_MS
@@ -205,6 +215,7 @@ const int PIN_BRKLAMP = 46;   // Q1 iedegina bremžu kluču lampu (ST1 18); v7 t
 // Ieejas
 const int PIN_DIST    = 12;   // ST1 5, 10k + zeners
 const int PIN_RPM     = 11;   // LM2903 izeja, ārējais pull-up 10k
+const int PIN_IGN     = 15;   // +15 (ST1 13) caur PC817: ieslēgta = LOW, ārējais pull-up 10k
 const int PIN_TEMP    = 2;    // ST1 14 caur 100k/22k
 const int PIN_VBAT    = 1;    // +30 caur 1M/220k
 const int INPUT_KIND  = INPUT;
@@ -214,8 +225,8 @@ const int PIN_SCL     = 48;
 const uint8_t TCA_ADDR  = 0x20;
 const uint8_t TCA_KL58  = 1 << 3;
 // Vēl nelietotās kājas (paliek neaktīvas): 3 BRK1, 4 BRK16, 5 MON5, 6–9 A1–A4, 10 NTC2 (ADC);
-// 13 CYL, 14 SIRESET, 15 IGN, 16 START, 17 INJ, 18 CEL, 21 SPEED, 35/36 CAN TX/RX, 37 EXP_INT.
-// PC817 ieejas (IGN, START, INJ, CEL) invertē: 12 V ieejā = LOW.
+// 13 CYL, 14 SIRESET, 16 START, 17 INJ, 18 CEL, 21 SPEED, 35/36 CAN TX/RX, 37 EXP_INT.
+// PC817 ieejas (arī START, INJ, CEL) invertē: 12 V ieejā = LOW.
 #else
 // ---- maketplate (ESP32 Dev Module)
 #define BOARD_NAME " (maketplate)"
@@ -493,6 +504,7 @@ uint32_t tripStartOdo = 0, tripDriveMs = 0;
 uint16_t tripMaxRpm = 0;
 uint8_t  tripMaxSpeed = 0;
 uint16_t pending = P_ALL;
+bool     powerOn = true;      // LED un ieejas strādā; SI platē = aizdedze ieslēgta (vai simulācija)
 uint8_t  histSendIdx = 0;
 
 long long clampLL(long long v, long long lo, long long hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -548,7 +560,8 @@ void measureTemp() {
   else mv = simTempMv;
   tempMv = tempMv < 0 ? mv : tempMv + (mv - tempMv) * 0.2f;
   uint8_t f = 0;
-  if (cfg.src == 0 && simTempMv == 0) f = 2;              // simulācijā nav iestatīts
+  if (!powerOn) { f = 2; tempMv = -1; }                   // bez aizdedzes devēja līnijai nav barošanas
+  else if (cfg.src == 0 && simTempMv == 0) f = 2;              // simulācijā nav iestatīts
   else if (tempMv < 150) f = 1;                           // līnija pie masas
   else if (tempMv > 11000) f = 2;                         // devējs atvienots
   int16_t c10 = f ? INT16_MIN : mvToC10(tempMv);
@@ -805,7 +818,7 @@ void tripUpdate(uint32_t dt) {
   uint32_t now = millis();
   bool moving = srcSpeed > 0, engine = srcRpm > 400;
   if (!tripOpen) {
-    if (moving || engine) tripStart();
+    if (powerOn && (moving || engine)) tripStart();
     else return;
   }
   if (moving || engine) stillSince = 0;
@@ -899,7 +912,7 @@ void measureInputs() {
   distPulses = 0;
   portEXIT_CRITICAL(&isrMux);
   rawPulses += p;
-  if (cfg.src == 1) {
+  if (cfg.src == 1 && powerOn) {
     spdPulses += p;
     if (p) {
       uint64_t num = (uint64_t)p * 1000 + distRem;
@@ -1117,6 +1130,11 @@ void setDuty(uint32_t duty) {
 }
 
 void render() {
+  if (!powerOn) {                    // aizdedze izslēgta: +5VS nav, LED tumši
+    if (anim) endAnim();
+    curRpm = srcRpm;
+    return;
+  }
   uint32_t now = millis();
   uint32_t t = now - animStart;
   uint16_t rpm = srcRpm;
@@ -1748,6 +1766,15 @@ void confirmFirmware() {
 }
 
 // ---------------------------------------------------------------- setup/loop
+// Ieslēdzot (SI platē – ieslēdzot aizdedzi): animācija un servisa rādījums
+void bootShow() {
+  static const uint8_t bootMap[4] = { 0, 1, 2, 4 };
+  static const uint16_t bootLen[4] = { 0, 0, 2240, 2600 };
+  uint8_t b = cfg.bootAnim < 4 ? cfg.bootAnim : 0;
+  if (bootMap[b]) startAnim(bootMap[b], bootLen[b]);
+  siShowUntil = millis() + 13000;
+}
+
 #if CONFIG_IDF_TARGET_ESP32S3
 // Izeja, kas uzreiz ir vajadzīgajā līmenī (pinMode OUTPUT viens pats uz brīdi dotu LOW)
 void outPin(int pin, int level) {
@@ -1763,10 +1790,49 @@ void setupOutputs() {
   outPin(PIN_SR_SER, LOW);
   outPin(PIN_SR_SRCK, LOW);
   outPin(PIN_SR_RCK, LOW);
-  outPin(PIN_EN_5VS, HIGH);
-  delay(20);                    // +5VS nostabilizējas
-  setBar(0);
-  ledcAttach(PIN_OE, 1000, 8);  // no šī brīža ~G ir aktīvs, bet reģistros ir nulles
+  outPin(PIN_EN_5VS, LOW);      // +5VS ieslēdz power5(), kad zināms aizdedzes stāvoklis
+  ledcAttach(PIN_OE, 1000, 8);
+  setDuty(0);
+  powerOn = false;
+}
+void power5(bool on) {
+  if (on) {
+    setDuty(0);                 // ~G izslēgts, kamēr reģistros ir nejaušs saturs
+    delay(2);                   // PWM pāriet uz jauno vērtību (periods 1 ms)
+    digitalWrite(PIN_EN_5VS, HIGH);
+    delay(20);                  // +5VS nostabilizējas
+    setBar(0);
+    portENTER_CRITICAL(&isrMux);
+    rpmCount = 0;               // LM2903 ieslēgšanās impulsus neskaita
+    portEXIT_CRITICAL(&isrMux);
+  } else {
+    setBar(0);
+    setDuty(0);
+    delay(2);
+    digitalWrite(PIN_SR_RCK, LOW);
+    digitalWrite(PIN_EN_5VS, LOW);
+  }
+  powerOn = on;
+}
+bool ignWanted() { return cfg.src == 0 || digitalRead(PIN_IGN) == LOW; }   // simulācijā vienmēr ieslēgts
+void ignLoop() {
+  static bool changing = false;
+  static uint32_t since = 0;
+  bool want = ignWanted();
+  uint32_t now = millis();
+  if (want == powerOn) { changing = false; return; }
+  if (!changing) { changing = true; since = now; }
+  if (now - since < (want ? IGN_ON_MS : IGN_OFF_MS)) return;
+  changing = false;
+  power5(want);
+  if (want) {
+    Serial.println("Aizdedze ieslēgta");
+    bootShow();
+  } else {
+    Serial.println("Aizdedze izslēgta");
+    tripClose(now - since);
+    if (dirty || cfg.odoM != savedOdo) saveNow();
+  }
 }
 #else
 void setupOutputs() {
@@ -1790,6 +1856,7 @@ void setup() {
   pinMode(PIN_DIST, INPUT_KIND);
   pinMode(PIN_RPM, INPUT_KIND);
 #if CONFIG_IDF_TARGET_ESP32S3
+  pinMode(PIN_IGN, INPUT);
   Wire.begin(PIN_SDA, PIN_SCL, 100000);
   Wire.setTimeOut(20);
 #else
@@ -1800,6 +1867,9 @@ void setup() {
 
   prefs.begin("e30si", false);
   loadConfig();
+#if CONFIG_IDF_TARGET_ESP32S3
+  if (ignWanted()) power5(true);
+#endif
   loadTemp();
   loadVbat();
   tripStartOdo = tripEndOdo = cfg.odoM;
@@ -1812,11 +1882,7 @@ void setup() {
   pairUntil = millis() + PAIR_WINDOW_MS;     // ieslēdzot var pievienot jaunu telefonu
   pairWasOpen = true;
 
-  static const uint8_t bootMap[4] = { 0, 1, 2, 4 };
-  static const uint16_t bootLen[4] = { 0, 0, 2240, 2600 };
-  uint8_t b = cfg.bootAnim < 4 ? cfg.bootAnim : 0;
-  if (bootMap[b]) startAnim(bootMap[b], bootLen[b]);
-  siShowUntil = millis() + 13000;
+  if (powerOn) bootShow();
   Serial.printf("E30 SI v%d%s%s. Nobraukums %lu m. Komandu saraksts – faila sākumā.\n", FW_VER, BOARD_NAME, DEV_BUILD ? " (izstrādes)" : "", (unsigned long)cfg.odoM);
 }
 
@@ -1825,6 +1891,9 @@ void loop() {
   while (xQueueReceive(cmdQueue, buf, 0) == pdTRUE) handleCmd(buf, false);
   readSerial();
   checkSecurity();
+#if CONFIG_IDF_TARGET_ESP32S3
+  ignLoop();
+#endif
   measureInputs();
   measureTemp();
   measureVbat();

@@ -61,7 +61,9 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
 - Arduino IDE: plate "ESP32S3 Dev Module", USB CDC On Boot: Enabled, USB Mode: Hardware CDC and JTAG,
   Flash Size: 8MB, PSRAM: Disabled, Partition Scheme: "8M with spiffs (3MB APP/1.5MB SPIFFS)".
 - Darbojas tas pats, kas maketplatē, plus OIL SERVICE / INSPECTION spuldzes. Gaismas (Kl. 58) lasa caur TCA9555.
-- Vēl nav: aizdedzes ieeja un miegs (LED deg arī ar izslēgtu aizdedzi), CAN, J5 ieejas un izejas, RTC.
+- Aizdedze (+15, ST1 13): izslēdzot pēc 1 s beidzas brauciens, dati saglabājas, LED un +5VS izslēdzas. Bluetooth paliek.
+  Signālu avotā „Panelis” bez 12 V uz ST1 13 LED nedeg; avotā „simulācija” aizdedzi neskatās.
+- Vēl nav: miegs (patēriņš stāvot paliek liels), CAN, J5 ieejas un izejas, RTC.
 
 ## Izstrādātāja režīms
 
