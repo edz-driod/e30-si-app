@@ -12,7 +12,8 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
 
 1. Ielādē platē `si_ble_app.ino`, atver Serial Monitor (115200) un pieraksti `Bluetooth PIN: ……`.
 2. Lietotnē „Savienot”, izvēlies E30-SI un ievadi PIN. Telefons to atcerēsies.
-3. Vēl vienu telefonu var pievienot 2 min pēc ieslēgšanas vai ar „Pievienot vēl vienu telefonu” sadaļā Iestatījumi.
+3. Vēl vienu telefonu var pievienot 2 min pēc ieslēgšanas (SI platē – arī pēc aizdedzes ieslēgšanas) vai ar
+   „Pievienot vēl vienu telefonu” sadaļā Iestatījumi. Pirmo telefonu vispirms atvieno – plate vienlaikus savienojas ar vienu.
 
 ## Cilnes lietotājam
 

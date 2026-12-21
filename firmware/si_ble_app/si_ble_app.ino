@@ -13,7 +13,7 @@
       tas paceltu zemo līmeni virs atļautā.
     - Aizdedze (+15, ST1 13): izslēdzot pēc 1 s beidz braucienu, saglabā datus un izslēdz
       LED un +5VS; ieslēdzot – animācija un servisa rādījums. Bluetooth strādā arī
-      ar izslēgtu aizdedzi. Avotā "simulācija" aizdedzi neskatās (testiem ar USB vien).
+      ar izslēgtu aizdedzi. Ieslēdzot uz 2 min atveras jauna telefona pievienošana. Avotā "simulācija" aizdedzi neskatās (testiem ar USB vien).
     - Vēl NAV: miegs (patēriņš stāvot paliek liels – auto plati ilgi stāvot atvienot),
       CAN, J5 ieejas/izejas, RTC, bremžu lampa.
     Arduino IDE: plate "ESP32S3 Dev Module", USB CDC On Boot: Enabled,
@@ -53,7 +53,7 @@
     - Bluetooth tikai ar PIN (6 cipari, katrai platei savs; glabājas atmiņā,
       redzams USB Serial Monitor pēc ieslēgšanas un uz plates uzlīmes).
       Telefons tiek atcerēts (bonding), PIN jāievada tikai pirmo reizi.
-    - Jaunu telefonu var pievienot tikai 2 min pēc ieslēgšanas vai pēc
+    - Jaunu telefonu var pievienot tikai 2 min pēc ieslēgšanas (v7 arī aizdedzes) vai pēc
       "Pievienot telefonu" no jau pievienota telefona. Kamēr neviena telefona
       nav, var pievienot jebkurā brīdī. Līdz 3 telefoniem.
     - Savienojumu bez PIN plate pārtrauc pēc 30 s.
@@ -1828,6 +1828,7 @@ void ignLoop() {
   if (want) {
     Serial.println("Aizdedze ieslēgta");
     bootShow();
+    openPairing();              // auto plate ir pastāvīgi pie +30, tāpēc logu atver aizdedze
   } else {
     Serial.println("Aizdedze izslēgta");
     tripClose(now - since);

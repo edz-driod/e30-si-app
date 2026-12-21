@@ -438,7 +438,8 @@
       <details><summary>Kā tas strādā</summary>
         <p class="muted small" style="margin-top:6px">Plate savienojas tikai ar telefoniem, kuros vienreiz ievadīts plates PIN – 6 cipari uz plates uzlīmes.
           Telefons to atceras, tāpēc PIN vajag tikai pirmo reizi. Jaunu telefonu var pievienot 2 min pēc aizdedzes ieslēgšanas
-          vai 2 min pēc pogas „Pievienot vēl vienu telefonu”. Līdz 3 telefoniem.</p>
+          vai 2 min pēc pogas „Pievienot vēl vienu telefonu”. Līdz 3 telefoniem.
+          Plate vienlaikus savienojas ar vienu telefonu, tāpēc pirms otra pievienošanas šo atvieno.</p>
       </details>
       <button class="danger" id="forgetBtn">Aizmirst visus telefonus</button>
     </div>
@@ -1283,6 +1284,7 @@ function pairHelp(err) {
     <ol class="muted small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
       <li>PIN ir 6 cipari uz plates uzlīmes.</li>
       <li>Jaunu telefonu var pievienot 2 min pēc aizdedzes ieslēgšanas vai pēc „Pievienot vēl vienu telefonu” citā telefonā.</li>
+      <li>Ja plate sarakstā nav redzama: atvieno no tās otru telefonu – vienlaikus var savienot tikai vienu.</li>
       <li>Ja telefoni platē tika aizmirsti: Android iestatījumos → Bluetooth → E30-SI → Aizmirst, tad mēģini vēlreiz.</li>
     </ol>
     <div class="acts"><button class="primary" id="d_ok">Labi</button></div>`, root => { root.querySelector('#d_ok').onclick = closeSheet; });
@@ -1649,7 +1651,7 @@ function renderSec() {
     $('sBonds').textContent = `${S.bonds} no ${S.maxBonds}`;
     const left = pairLeft();
     $('sPairTxt').textContent = left === Infinity ? 'Platei vēl nav neviena telefona – pievienot var jebkurā brīdī.'
-      : left > 0 ? `Jaunu telefonu var pievienot vēl ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} – otrā telefonā atver lietotni, „Savienot” un ievadi PIN.`
+      : left > 0 ? `Jaunu telefonu var pievienot vēl ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} – atvieno šo telefonu, tad otrā atver lietotni, „Savienot” un ievadi PIN.`
       : 'Jaunu telefonu var pievienot 2 min pēc aizdedzes ieslēgšanas vai ar pogu zemāk.';
   }
   const v4 = !!S;
@@ -1664,7 +1666,7 @@ function renderSec() {
   [...$('c_src').children].forEach(b => b.disabled = !srcOk);
 }
 setInterval(() => { if (dev.sec && dev.sec.pairSec && !$('tab-set').hidden) renderSec(); }, 1000);
-$('pairBtn').onclick = () => { if (send('Q', true)) toast('2 min laikā savieno otru telefonu un ievadi PIN'); };
+$('pairBtn').onclick = () => { if (send('Q', true)) toast('2 min laikā atvieno šo telefonu, tad savieno otru un ievadi PIN'); };
 $('forgetBtn').onclick = () => sheet(`<h3>Aizmirst visus telefonus?</h3>
   <p class="muted small">Plate aizmirsīs visus pievienotos telefonus, arī šo, un savienojums pārtrūks. Pēc tam 2 min laikā vari pievienot telefonu no jauna –
     vispirms Android iestatījumos → Bluetooth → E30-SI → „Aizmirst”, tad „Savienot” un PIN.</p>
