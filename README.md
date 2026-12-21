@@ -3,7 +3,7 @@
 Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) platei ar Bluetooth.
 
 - `index.html` – lietotne v6. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
-- `firmware/si_ble_app/` – ESP32 programma v6 (Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x).
+- `firmware/si_ble_app/` – ESP32 programma v7 (Arduino IDE, esp32 kodols 4.x). Viens fails maketplatei ("ESP32 Dev Module") un SI platei ("ESP32S3 Dev Module").
   Partition Scheme ar OTA un SPIFFS: maketplatei "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)",
   ESP32-S3 platei (8 MB) "8M with spiffs (3MB APP/1.5MB SPIFFS)". SPIFFS daļā glabājas braucienu žurnāls.
 - `DROSIBA.md` – drošība: kas izdarīts un kas vēl jādara pirms pārdošanas.
@@ -54,6 +54,14 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
 - Paketes: `B` akumulators (mV, iedarbinot mV, kalibrācija, stāvoklis, kļūda, robežas, dzinējs),
   `O` atjaunināšana (stāvoklis, kļūda, saņemtie baiti, MTU). OTA īpašība `e30a0004-…`: `B`+izmērs+SHA-256,
   `D`+nobīde+dati, `E`, `A`. Sīkāk – `si_ble_app.ino` sākumā.
+
+## SI plate ar ESP32-S3 (v7)
+
+- **v6 un vecākas versijas SI platē nelādēt** – tur ir maketplates kājas.
+- Arduino IDE: plate "ESP32S3 Dev Module", USB CDC On Boot: Enabled, USB Mode: Hardware CDC and JTAG,
+  Flash Size: 8MB, PSRAM: Disabled, Partition Scheme: "8M with spiffs (3MB APP/1.5MB SPIFFS)".
+- Darbojas tas pats, kas maketplatē, plus OIL SERVICE / INSPECTION spuldzes. Gaismas (Kl. 58) lasa caur TCA9555.
+- Vēl nav: aizdedzes ieeja un miegs (LED deg arī ar izslēgtu aizdedzi), CAN, J5 ieejas un izejas, RTC.
 
 ## Izstrādātāja režīms
 

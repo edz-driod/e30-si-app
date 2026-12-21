@@ -1,6 +1,21 @@
 /*
-  E30 SI plate – programma v6 (maketplatei un jaunajai SI platei)
-  ESP32 + 74HC595 + 9 LED, vadība no telefona pa Bluetooth (BLE).
+  E30 SI plate – programma v7 (maketplatei un jaunajai SI platei)
+  Vadība no telefona pa Bluetooth (BLE). Viens fails abām platēm – kājas izvēlas
+  pēc Arduino IDE izvēlētās plates (ESP32 = maketplate, ESP32-S3 = SI plate v0.3).
+
+  v7: jaunā SI plate (ESP32-S3-WROOM-1-N8)
+    - Kāju tabula no plates v0.3. NELĀDĒT v6 vai vecāku šajā platē: tur kājas ir citas.
+    - LED un abas spuldzes caur bīdreģistriem U2 -> U3 -> U10 (24 biti), spilgtums ar ~G PWM.
+    - Ieslēdzot: ~G izslēgts -> +5VS -> nulles reģistros -> tikai tad LED. Citādi pēc
+      ieslēgšanas LED uz mirkli iedegtos nejauši. Izejas O1–O8 (J5) v7 tur izslēgtas.
+    - Gaismas (Kl. 58) lasa no TCA9555 pa I2C; ieslēgtas = augsts līmenis (maketplatē – zems).
+    - Ieejām iekšējo pull-up nav: ārējie jau ir uz plates, un DIST līnijā (10k virknē)
+      tas paceltu zemo līmeni virs atļautā.
+    - Vēl NAV: aizdedzes ieeja un miegs (LED deg arī ar izslēgtu aizdedzi – auto plati
+      ilgi stāvot atvienot), CAN, J5 ieejas/izejas, RTC, bremžu lampa.
+    Arduino IDE: plate "ESP32S3 Dev Module", USB CDC On Boot: Enabled,
+      USB Mode: Hardware CDC and JTAG, Flash Size: 8MB, PSRAM: Disabled,
+      Partition Scheme: "8M with spiffs (3MB APP/1.5MB SPIFFS)".
 
   v6: akumulatora spriegums un programmas atjaunināšana pa Bluetooth (OTA)
     - Spriegums no +30 (ST1 7) caur dalītāju 1M/220k: jaunajā platē GPIO1
@@ -42,8 +57,8 @@
     - Izstrādes komandas (p v k I F) darbojas tikai, ja DEV_BUILD 1
       (maketplate) vai no USB. Pārdošanas platēm DEV_BUILD 0.
 
-  Vajag: Arduino IDE, plate "ESP32 Dev Module", esp32 kodols 4.x
-  (jaunā BLE bibliotēka <BLE.h>). LED slēgums tāds pats kā LED testam.
+  Vajag: Arduino IDE, esp32 kodols 4.x (jaunā BLE bibliotēka <BLE.h>).
+  Maketplatei plate "ESP32 Dev Module", LED slēgums tāds pats kā LED testam (74HC595 + 9 LED).
 
   Ko dara:
     Servisa grāmatiņa
@@ -60,13 +75,14 @@
       - Signāls pie pārslēgšanas: mirgo visa / mirgo sarkanie / deg.
       - Limitētājs (Sports): izslēgts / zibšņi / pārmaiņus.
     Gaismas
-      - Dienas un nakts spilgtums; nakts pēc gaismu ieejas (GPIO27 = LOW).
+      - Dienas un nakts spilgtums; nakts pēc gaismu ieejas.
       - Efekti: LED pārbaude, Knight Rider, starta gaismas, elpošana,
         pārnesumu demo. Ieslēgšanas animācija pēc izvēles.
     Brauciens kopš ieslēgšanas: km, laiks kustībā, max apgriezieni, max ātrums.
 
-  Ieejas (iekšējais pull-up, aktīvs LOW – vēlāk caur tranzistoru/optronu):
+  Maketplates ieejas (iekšējais pull-up, aktīvs LOW):
     GPIO33 attāluma impulsi, GPIO32 apgriezienu impulsi, GPIO27 gaismas.
+  SI plates ieejas: GPIO12 attālums (ST1 5), GPIO11 apgriezieni (ST1 4), TCA9555 P03 gaismas (J3 3).
 
   Iestatījumi un nobraukums glabājas ESP32 atmiņā: 2 s pēc pēdējās izmaiņas,
   nobraukums ik pēc 1 km, vēsture uzreiz.
@@ -122,6 +138,12 @@
 #include <vector>
 #include <algorithm>
 #include <LittleFS.h>
+#if CONFIG_IDF_TARGET_ESP32S3
+#include <Wire.h>
+#if !ARDUINO_USB_CDC_ON_BOOT
+#error "SI platei vajag Tools -> USB CDC On Boot: Enabled (citādi USB nerāda PIN)"
+#endif
+#endif
 
 #if ESP_ARDUINO_VERSION_MAJOR < 4
 #error "Šai programmai vajag esp32 kodolu 4.x (Boards Manager)"
@@ -134,7 +156,7 @@ struct TripRec;
 // Kodola āķis (C saite): atgriešanās pārbaudi atliekam līdz confirmFirmware()
 extern "C" bool verifyRollbackLater();
 
-#define FW_VER  6
+#define FW_VER  7
 #ifndef DEV_BUILD
 #define DEV_BUILD 1           // maketplate: 1 (simulācija u.c. no telefona); pārdošanas platēm 0
 #endif
@@ -169,6 +191,34 @@ extern "C" bool verifyRollbackLater();
 #define HIST_N  12
 #define MONTH_S 2629746UL     // vidējais mēnesis sekundēs
 
+#if CONFIG_IDF_TARGET_ESP32S3
+// ---- jaunā SI plate v0.3 (kājas nolasītas no E30_SI_BT.kicad_pcb)
+#define BOARD_NAME " (SI plate)"
+// Bīdreģistri (caur U13 uz 5 V): ESP32 -> U2 (LED1–8) -> U3 (LED9, OIL, INSP) -> U10 (O1–O8)
+const int PIN_SR_SER  = 38;
+const int PIN_SR_SRCK = 39;
+const int PIN_SR_RCK  = 40;
+const int PIN_OE      = 41;   // G_LED: U2 un U3 ~G, aktīvs LOW, PWM = spilgtums
+const int PIN_G_OUT   = 42;   // U10 ~G, aktīvs LOW; v7 izejas nelieto, tur HIGH
+const int PIN_EN_5VS  = 45;   // +5VS (reģistri, LED, LM2903), aktīvs HIGH
+const int PIN_BRKLAMP = 46;   // Q1 iedegina bremžu kluču lampu (ST1 18); v7 tur LOW
+// Ieejas
+const int PIN_DIST    = 12;   // ST1 5, 10k + zeners
+const int PIN_RPM     = 11;   // LM2903 izeja, ārējais pull-up 10k
+const int PIN_TEMP    = 2;    // ST1 14 caur 100k/22k
+const int PIN_VBAT    = 1;    // +30 caur 1M/220k
+const int INPUT_KIND  = INPUT;
+// I2C: TCA9555 (P03 = Kl. 58) un vēlāk PCF8563
+const int PIN_SDA     = 47;
+const int PIN_SCL     = 48;
+const uint8_t TCA_ADDR  = 0x20;
+const uint8_t TCA_KL58  = 1 << 3;
+// Vēl nelietotās kājas (paliek neaktīvas): 3 BRK1, 4 BRK16, 5 MON5, 6–9 A1–A4, 10 NTC2 (ADC);
+// 13 CYL, 14 SIRESET, 15 IGN, 16 START, 17 INJ, 18 CEL, 21 SPEED, 35/36 CAN TX/RX, 37 EXP_INT.
+// PC817 ieejas (IGN, START, INJ, CEL) invertē: 12 V ieejā = LOW.
+#else
+// ---- maketplate (ESP32 Dev Module)
+#define BOARD_NAME " (maketplate)"
 // Izejas (tās pašas, kas LED testam)
 const int PIN_DATA   = 13;
 const int PIN_CLOCK  = 14;
@@ -179,12 +229,9 @@ const int PIN_LED9   = 18;
 const int PIN_DIST   = 33;
 const int PIN_RPM    = 32;
 const int PIN_LIGHTS = 27;
-#if CONFIG_IDF_TARGET_ESP32S3
-const int PIN_TEMP   = 2;     // jaunā SI plate: TEMP_ADC (ST1 14 caur 100k/22k)
-const int PIN_VBAT   = 1;     // jaunā SI plate: VBAT_ADC (+30 caur 1M/220k, moduļa kontakts 39)
-#else
-const int PIN_TEMP   = 34;    // maketplate: ADC1, tikai ieeja
-const int PIN_VBAT   = 35;    // maketplate: ADC1, tikai ieeja (vajag tādu pašu dalītāju 1M/220k)
+const int PIN_TEMP   = 34;    // ADC1, tikai ieeja
+const int PIN_VBAT   = 35;    // ADC1, tikai ieeja (vajag tādu pašu dalītāju 1M/220k)
+const int INPUT_KIND = INPUT_PULLUP;
 #endif
 const float TEMP_DIV = (100.0f + 22.0f) / 22.0f;   // dalītājs uz plates
 const float VBAT_DIV = (1000.0f + 220.0f) / 220.0f;
@@ -823,6 +870,26 @@ void addMeters(uint32_t m) {
   if (!dirty && cfg.odoM - savedOdo >= 1000) markDirty();   // saglabā ik pēc 1 km
 }
 
+#if CONFIG_IDF_TARGET_ESP32S3
+// Gaismas (Kl. 58) no TCA9555 ik pēc 100 ms. Ja mikroshēma neatbild, paliek pēdējais
+// zināmais stāvoklis un mēģina reizi 2 s, lai kopnes kļūda nebremzē LED un impulsus.
+bool readLights() {
+  static bool on = false, ok = true;
+  static uint32_t next = 0;
+  uint32_t now = millis();
+  if ((int32_t)(now - next) < 0) return on;
+  Wire.beginTransmission(TCA_ADDR);
+  Wire.write((uint8_t)0x00);                   // ieeju reģistrs, ports 0
+  bool good = Wire.endTransmission(false) == 0 && Wire.requestFrom(TCA_ADDR, (size_t)1) == 1;
+  if (good) on = Wire.read() & TCA_KL58;       // augsts = gaismas ieslēgtas
+  if (good != ok) { ok = good; Serial.println(ok ? "TCA9555 atbild" : "TCA9555 neatbild – gaismu ieeja nestrādā"); }
+  next = now + (good ? 100 : 2000);
+  return on;
+}
+#else
+bool readLights() { return digitalRead(PIN_LIGHTS) == LOW; }
+#endif
+
 void measureInputs() {
   static uint32_t lastRpm = 0, lastSpd = 0, lastSim = 0, spdPulses = 0;
   uint32_t now = millis();
@@ -877,7 +944,7 @@ void measureInputs() {
     }
   }
 
-  lightsOn = digitalRead(PIN_LIGHTS) == LOW;
+  lightsOn = readLights();
   srcRpm = cfg.src ? inRpm : simRpm;
   srcSpeed = cfg.src ? inSpeed : simSpeed;
 
@@ -1024,10 +1091,20 @@ uint16_t effectMask(uint32_t t) {
 
 // ---------------------------------------------------------------- LED josla
 void setBar(uint16_t mask) {
+#if CONFIG_IDF_TARGET_ESP32S3
+  // Pirmais bits aiziet līdz ķēdes galam: U10 (O8..O1), U3, U2 (LED8..LED1).
+  // U3: bits 0 LED9, 1 OIL SERVICE, 2 INSPECTION – tāda pati secība kā maskā.
+  digitalWrite(PIN_SR_RCK, LOW);
+  shiftOut(PIN_SR_SER, PIN_SR_SRCK, MSBFIRST, 0);
+  shiftOut(PIN_SR_SER, PIN_SR_SRCK, MSBFIRST, (uint8_t)((mask >> 8) & 0x07));
+  shiftOut(PIN_SR_SER, PIN_SR_SRCK, MSBFIRST, (uint8_t)(mask & 0xFF));
+  digitalWrite(PIN_SR_RCK, HIGH);
+#else
   digitalWrite(PIN_LATCH, LOW);
   shiftOut(PIN_DATA, PIN_CLOCK, MSBFIRST, (uint8_t)(mask & 0xFF));
   digitalWrite(PIN_LATCH, HIGH);
   digitalWrite(PIN_LED9, (mask >> 8) & 1);
+#endif
   curLeds = mask;
 }
 
@@ -1671,18 +1748,53 @@ void confirmFirmware() {
 }
 
 // ---------------------------------------------------------------- setup/loop
-void setup() {
-  Serial.begin(115200);
+#if CONFIG_IDF_TARGET_ESP32S3
+// Izeja, kas uzreiz ir vajadzīgajā līmenī (pinMode OUTPUT viens pats uz brīdi dotu LOW)
+void outPin(int pin, int level) {
+  pinMode(pin, INPUT);
+  digitalWrite(pin, level);
+  pinMode(pin, OUTPUT);
+}
+// Reģistru saturs pēc +5VS ieslēgšanas ir nejaušs, tāpēc secība ir svarīga
+void setupOutputs() {
+  outPin(PIN_OE, HIGH);
+  outPin(PIN_G_OUT, HIGH);
+  outPin(PIN_BRKLAMP, LOW);
+  outPin(PIN_SR_SER, LOW);
+  outPin(PIN_SR_SRCK, LOW);
+  outPin(PIN_SR_RCK, LOW);
+  outPin(PIN_EN_5VS, HIGH);
+  delay(20);                    // +5VS nostabilizējas
+  setBar(0);
+  ledcAttach(PIN_OE, 1000, 8);  // no šī brīža ~G ir aktīvs, bet reģistros ir nulles
+}
+#else
+void setupOutputs() {
   pinMode(PIN_DATA, OUTPUT);
   pinMode(PIN_CLOCK, OUTPUT);
   pinMode(PIN_LATCH, OUTPUT);
   pinMode(PIN_LED9, OUTPUT);
   setBar(0);
   ledcAttach(PIN_OE, 1000, 8);
+}
+#endif
 
-  pinMode(PIN_DIST, INPUT_PULLUP);
-  pinMode(PIN_RPM, INPUT_PULLUP);
+void setup() {
+#if CONFIG_IDF_TARGET_ESP32S3 && ARDUINO_USB_MODE
+  Serial.setTxBufferSize(2048);   // ziņas (arī PIN) sagaida, līdz atver Serial Monitor
+  Serial.setTxTimeoutMs(0);       // ja dators USB nelasa, programma negaida
+#endif
+  Serial.begin(115200);
+  setupOutputs();
+
+  pinMode(PIN_DIST, INPUT_KIND);
+  pinMode(PIN_RPM, INPUT_KIND);
+#if CONFIG_IDF_TARGET_ESP32S3
+  Wire.begin(PIN_SDA, PIN_SCL, 100000);
+  Wire.setTimeOut(20);
+#else
   pinMode(PIN_LIGHTS, INPUT_PULLUP);
+#endif
   attachInterrupt(digitalPinToInterrupt(PIN_DIST), onDistPulse, FALLING);
   attachInterrupt(digitalPinToInterrupt(PIN_RPM), onRpmPulse, FALLING);
 
@@ -1705,7 +1817,7 @@ void setup() {
   uint8_t b = cfg.bootAnim < 4 ? cfg.bootAnim : 0;
   if (bootMap[b]) startAnim(bootMap[b], bootLen[b]);
   siShowUntil = millis() + 13000;
-  Serial.printf("E30 SI v%d%s. Nobraukums %lu m. Komandu saraksts – faila sākumā.\n", FW_VER, DEV_BUILD ? " (izstrādes)" : "", (unsigned long)cfg.odoM);
+  Serial.printf("E30 SI v%d%s%s. Nobraukums %lu m. Komandu saraksts – faila sākumā.\n", FW_VER, BOARD_NAME, DEV_BUILD ? " (izstrādes)" : "", (unsigned long)cfg.odoM);
 }
 
 void loop() {
