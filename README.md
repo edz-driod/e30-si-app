@@ -2,7 +2,7 @@
 
 Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) platei ar Bluetooth.
 
-- `index.html` – lietotne v6. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
+- `index.html` – lietotne v7. Darbojas Chrome pārlūkā (Android, Windows, Mac), jo izmanto Web Bluetooth.
 - `firmware/si_ble_app/` – ESP32 programma v7 (Arduino IDE, esp32 kodols 4.x). Viens fails maketplatei ("ESP32 Dev Module") un SI platei ("ESP32S3 Dev Module").
   Partition Scheme ar OTA un SPIFFS: maketplatei "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)",
   ESP32-S3 platei (8 MB) "8M with spiffs (3MB APP/1.5MB SPIFFS)". SPIFFS daļā glabājas braucienu žurnāls.
@@ -15,18 +15,19 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
 3. Vēl vienu telefonu var pievienot 2 min pēc ieslēgšanas (SI platē – arī pēc aizdedzes ieslēgšanas) vai ar
    „Pievienot vēl vienu telefonu” sadaļā Iestatījumi. Pirmo telefonu vispirms atvieno – plate vienlaikus savienojas ar vienu.
 
-## Cilnes lietotājam
+## Cilnes lietotājam (lietotne 7.0)
 
-- **Auto** – E30 stila apgriezienu mērītājs ar adatu, servisa LED un uzrakstiem OIL SERVICE / INSPECTION,
-  ātrums, odometrs un šī brauciena statistika.
-- **Serviss** – servisa grāmatiņa: eļļas maiņa un inspekcija (rāda paneļa SI LED) un divi atgādinājumi
-  (tehniskā apskate, OCTA, bremžu šķidrums u.c.). Intervāli pēc km un/vai mēnešiem, „Izdarīts šodien”,
-  vēsture ar datumiem un auto odometra km.
-- **Gaismas** – pārslēgšanas indikators ar profiliem Sports / Eko, apgriezienu skalu ar priekšskatījumu,
-  līkni, signālu, tempu un limitētāju; dzinēja izvēle; dienas un nakts spilgtums (auto pēc gaismām);
-  efekti; animācija, ieslēdzot aizdedzi.
-- **Iestatījumi** – telefoni un drošība, temperatūra (kalibrēšana, brīdinājuma un trauksmes robežas),
-  kalibrēšana (impulsi uz km, arī ar telefona GPS), par lietotni.
+- **Savienošana** – viena karte visām situācijām: pirmā reize (3 soļi), PIN, kļūda ar padomu, meklēšana. Ja savienojums pazūd,
+  lietotne pati mēģina no jauna ~3 min. Ja Chrome ļauj atcerēties ierīces (`getDevices`), savienojas, tikko atverot.
+  Bez savienojuma rāda pēdējos datus ar laiku (glabājas tikai šajā telefonā); mainīt tad nevar.
+- **Pirmā iestatīšana** – dzinējs, odometrs, pēdējā eļļas maiņa un inspekcija. Piedāvā, kamēr platē nav odometra.
+- **Auto** – E30 stila apgriezienu mērītājs, servisa LED, ātrums, odometrs, nākamais serviss, šis brauciens.
+  Ekrāns neizdziest, kamēr dzinējs strādā.
+- **Serviss** – eļļas maiņa, inspekcija (rāda arī panelis) un divi atgādinājumi, steidzamākais augšā. Izdarītu var atzīmēt ar citu
+  datumu un odometru. Vēsture.
+- **Gaismas** – pārslēgšanas gaisma (Sports / Eko) ar izmēģinājumu, izskats zem „Pielāgot izskatu”, spilgtums, animācijas.
+- **Iestatījumi** – sakļautas sadaļas: Auto (dzinējs, odometrs, ātruma pieskaņošana ar GPS), Telefoni, Par lietotni.
+- Android poga „Atpakaļ” aizver atvērto lapu, tad atgriež uz Auto. Lietotne atveras arī bez interneta (`sw.js`, vispirms vienmēr jaunākā versija).
 
 ## Temperatūra un braucieni (v5)
 
@@ -68,7 +69,7 @@ Lietotne un ESP32 programma paša būvētai BMW E30 servisa intervāla (SI) plat
 
 ## Izstrādātāja režīms
 
-Iestatījumos 7 reizes pieskaries rindai „Lietotne v4.0”. Parādās cilne **Dev** un augšā poga **DEV**.
+Iestatījumi → Par lietotni: 7 reizes pieskaries rindai „Lietotne”. Parādās cilne **Dev** un augšā poga **DEV**.
 
 - **DEV** poga pārslēdz lietotāja skatu – tieši to, ko redz pircējs.
 - **Demo plate** – virtuāla plate pārlūkā, lai lietotni pieslīpētu bez ESP32.

@@ -22,14 +22,13 @@
   main { max-width:480px; margin:0 auto; padding:0 14px calc(var(--nav) + 28px + env(safe-area-inset-bottom)); }
   section.tab { display:flex; flex-direction:column; gap:12px; padding-top:4px; }
   h2 { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:21px; margin:0; letter-spacing:.01em; }
-  .k { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .k { font-size:14px; color:var(--muted); font-weight:500; }
   .muted { color:var(--muted); font-size:14px; line-height:1.45; margin:0; }
   .small { font-size:13px; }
   .num { font-family:'Barlow Condensed', sans-serif; font-weight:600; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; }
   .card.warn { border-color:#5A3A1C; background:#1C140C; }
   .ch { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .sect { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:15px; letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin:8px 2px -2px; }
   button { font:inherit; color:var(--text); background:#202226; border:1px solid var(--line); border-radius:10px;
            min-height:44px; padding:0 14px; font-size:16px; cursor:pointer; }
   button:disabled { opacity:.4; cursor:default; }
@@ -108,14 +107,10 @@
   .nextmini .v { text-align:right; align-self:end; color:var(--text); font-family:'Barlow Condensed', sans-serif; font-size:20px; font-weight:600; }
   .nextmini .pips { grid-column:1 / span 2; margin-top:6px; }
 
-  .hero .hn { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:30px; line-height:1; }
-  .hero .hv { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:22px; color:var(--amber); }
-  .hero.due .hv { color:var(--yellow); } .hero.over .hv { color:var(--red); }
-
   .book { display:flex; flex-direction:column; gap:8px; }
   .brow { text-align:left; display:grid; grid-template-columns:1fr auto; gap:3px 10px; padding:14px 16px; background:var(--panel); border-radius:14px; min-height:0; }
   .brow .n { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:20px; display:flex; align-items:center; gap:8px; }
-  .brow .si { font-family:Barlow, sans-serif; font-size:10px; font-weight:600; letter-spacing:.1em; color:var(--amber); border:1px solid #5A3214; border-radius:4px; padding:1px 4px; }
+  .brow .si { font-family:Barlow, sans-serif; font-size:12px; font-weight:500; color:var(--amber); }
   .brow .s { font-size:13px; color:var(--muted); }
   .brow .v { grid-row:1; grid-column:2; text-align:right; font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:20px; }
   .brow .v2 { grid-row:2; grid-column:2; text-align:right; font-size:13px; color:var(--muted); }
@@ -154,23 +149,12 @@
   .rangeRow { display:grid; grid-template-columns:64px 1fr 48px; align-items:center; gap:10px; }
   .rangeRow b { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:20px; text-align:right; }
 
-  /* apgriezienu skala */
-  .scale { position:relative; height:64px; margin:6px 4px 0; }
-  .strk { position:absolute; left:0; right:0; top:20px; height:8px; border-radius:4px; background:#26292D; }
-  .scale input[type=range] { position:absolute; left:-14px; right:-14px; width:calc(100% + 28px); top:10px; height:28px; pointer-events:none;
-                             -webkit-appearance:none; appearance:none; background:transparent; }
-  .scale input[type=range]::-webkit-slider-runnable-track { background:transparent; height:28px; }
-  .scale input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; width:28px; height:28px; border-radius:50%;
-                             border:4px solid var(--bg); cursor:grab; box-shadow:0 0 0 1px #0006; }
-  .scale input[type=range]::-moz-range-thumb { pointer-events:auto; width:22px; height:22px; border-radius:50%; border:4px solid var(--bg); }
-  #r_start::-webkit-slider-thumb { background:var(--green); } #r_shift::-webkit-slider-thumb { background:var(--amber); } #r_limit::-webkit-slider-thumb { background:var(--red); }
-  #r_start::-moz-range-thumb { background:var(--green); } #r_shift::-moz-range-thumb { background:var(--amber); } #r_limit::-moz-range-thumb { background:var(--red); }
-  .sticks { position:absolute; left:0; right:0; top:42px; height:16px; }
-  .sticks span { position:absolute; transform:translateX(-50%); font-family:'Barlow Condensed', sans-serif; font-size:14px; color:var(--muted); }
+  .strk { position:absolute; left:0; right:0; height:8px; border-radius:4px; background:#26292D; }
+  .tips { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px; }
   .vals { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:#0E0F11; }
   .val { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 6px 2px 14px; }
   .val + .val { border-top:1px solid var(--line); }
-  .val .k { display:flex; align-items:center; gap:8px; font-size:12px; }
+  .val .k { display:flex; align-items:center; gap:8px; font-size:15px; color:var(--text); }
   .sw { width:8px; height:8px; border-radius:50%; display:inline-block; }
   .stp { display:flex; align-items:center; gap:4px; }
   .stp b { font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:22px; min-width:56px; text-align:center; }
@@ -228,7 +212,6 @@
   .prog i { display:block; height:100%; width:0; background:var(--amber); transition:width .3s; }
   .tbar { position:relative; height:8px; border-radius:4px; background:#26292D; margin-top:4px; }
   .tbar i { position:absolute; top:-5px; width:4px; height:18px; margin-left:-2px; border-radius:2px; background:var(--text); box-shadow:0 0 0 2px var(--bg); transition:left .4s; }
-  .tscale { display:flex; justify-content:space-between; font-family:'Barlow Condensed', sans-serif; font-size:13px; color:var(--muted); }
   .alert { position:sticky; top:64px; z-index:5; display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center;
            padding:12px 14px; border-radius:14px; border:1px solid #6A5418; background:#2A2108; margin-bottom:12px; }
   .alert b { font-family:'Barlow Condensed', sans-serif; font-size:22px; font-weight:600; color:var(--yellow); }
@@ -274,6 +257,69 @@
   .feat .chk { grid-row:1 / span 2; grid-column:2; min-height:36px; font-size:13px; color:var(--muted); }
   .feat .chk input { accent-color:var(--dev); }
   .feat.changed .n::after { content:' · mainīts'; color:var(--dev); font-weight:400; font-size:12px; }
+
+  /* ---- 7.0: savienošana, bezsaistes skats, flīzes, sakļaujami iestatījumi */
+  .stack { display:flex; flex-direction:column; gap:14px; }
+  .wide { width:100%; }
+  .conn { margin-bottom:12px; }
+  .conn .steps { list-style:none; counter-reset:s; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .conn .steps li, .sheet .steps li { counter-increment:s; display:grid; grid-template-columns:28px 1fr; gap:10px; font-size:15px; line-height:1.4; align-items:start; }
+  .conn .steps li::before, .sheet .steps li::before { content:counter(s); width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#26292D;
+                             font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:16px; }
+  .sheet .steps { list-style:none; counter-reset:s; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+  .conn button.primary { min-height:52px; font-size:18px; }
+  .conn.slim { flex-direction:row; align-items:center; justify-content:space-between; padding:10px 12px 10px 16px; }
+  .conn.slim p { margin:0; font-size:15px; line-height:1.35; } .conn.slim p small { display:block; color:var(--muted); font-size:13px; }
+  .conn.slim button { min-height:44px; font-size:16px; flex:none; }
+  .busy { display:flex; align-items:center; gap:12px; }
+  .busy i { flex:none; width:22px; height:22px; border-radius:50%; border:3px solid #3A2414; border-top-color:var(--amber); animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .pill.busyp { border-color:var(--line); color:var(--muted); } .pill.busyp .dot { background:var(--amber); animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  body.nodata .needs-data { display:none !important; }
+  body.offline .needs-link { opacity:.45; pointer-events:none; }
+  .note { padding:12px 14px; border-radius:12px; background:#17191C; border:1px solid var(--line); font-size:14px; line-height:1.4; color:var(--text); }
+  .dnote { margin:2px 0 6px; text-align:center; font-size:14px; color:var(--muted); }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button.stat { text-align:left; min-height:0; align-items:flex-start; }
+  .stat small.act { color:var(--amber); }
+  .stat.tcard { gap:4px; } .stat.tcard .tbar { width:100%; margin:6px 0 4px; }
+  .stat.tcard small { line-height:1.35; }
+  .stat.tcard .tv small { font-size:16px; }
+  .chev { width:18px; height:18px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .nextmini .chev { justify-self:end; align-self:center; }
+  .shead { margin:8px 2px -4px; display:flex; flex-direction:column; gap:3px; } .shead:first-child { margin-top:0; }
+  dl.mini { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 10px; margin:0; }
+  dl.mini > div { display:flex; flex-direction:column-reverse; gap:1px; min-width:0; }
+  dl.mini dt { font-size:12.5px; color:var(--muted); line-height:1.25; } dl.mini dd { margin:0; font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:22px; line-height:1.15; white-space:nowrap; }
+  .acc { gap:0; padding:0; } .acc > :not(summary) { padding:0 16px 16px; }
+  .acc > summary { list-style:none; display:grid; grid-template-columns:auto 1fr 18px; gap:12px; align-items:center; min-height:58px; padding:0 14px 0 16px; color:var(--text); }
+  .acc > summary::-webkit-details-marker { display:none; }
+  .acc > summary::after { content:''; width:9px; height:9px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg) translate(-2px, -2px); justify-self:center; transition:transform .18s; }
+  .acc[open] > summary::after { transform:rotate(-135deg) translate(-2px, -2px); }
+  .acc .sv { text-align:right; color:var(--muted); font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pvtrack { position:relative; height:32px; }
+  .pvtrack .strk { top:12px; } .pvtrack input[type=range] { position:absolute; inset:0; -webkit-appearance:none; appearance:none; background:transparent; }
+  .pvtrack input::-webkit-slider-runnable-track { background:transparent; height:32px; }
+  .pvtrack input::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:3px; border-radius:50%; background:var(--text); border:4px solid #0E0F11; }
+  .pvtrack input::-moz-range-thumb { width:20px; height:20px; border-radius:50%; background:var(--text); border:4px solid #0E0F11; }
+  .stp b, .nb { white-space:nowrap; }
+  select { flex:none; }
+  .sh { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .sh button { flex:none; width:44px; padding:0; border-radius:50%; background:transparent; display:grid; place-items:center; margin:-6px -6px 0 0; }
+  .sh button svg { width:20px; height:20px; stroke:currentColor; stroke-width:2; stroke-linecap:round; fill:none; }
+  .lead { margin:0; font-size:16px; line-height:1.4; }
+  .brow { padding-right:12px; } .brow .chev { grid-row:1 / span 2; grid-column:3; align-self:center; }
+  .brow { grid-template-columns:1fr auto 18px; } .brow .pips { grid-column:1 / -1; }
+  .brow.first { border-color:#4A3A2A; } .brow.first .n { font-size:24px; } .brow.first .v { font-size:24px; }
+  .prgdots { display:flex; gap:6px; } .prgdots i { height:4px; flex:1; border-radius:2px; background:#2A2D31; } .prgdots i.on { background:var(--amber); }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  .inp input:focus-visible { outline:none; }
+  ::selection { background:#7A3A0C; color:#fff; }
+  input { caret-color:var(--amber); }
+  .sw { flex:none; }
+  @media (max-width:359px) { dl.mini { grid-template-columns:1fr 1fr; } .val { padding-left:10px; } .stp { gap:0; } .stp b { min-width:50px; } }
+  @media (prefers-reduced-motion:reduce) { .busy i, .pill.busyp .dot, .alert.alarm { animation-duration:3s; } .dial .needle { transition:none; } }
 </style>
 </head>
 <body>
@@ -286,245 +332,237 @@
   </header>
 
   <div class="alert" id="tAlert" hidden role="alert"><b id="tAlertT"></b><span id="tAlertS"></span><button id="tAlertX">Labi</button></div>
-  <div class="card warn" id="noBt" hidden>
-    <span class="k" style="color:var(--amber)">Bluetooth nav pieejams</span>
-    <p class="muted">Atver šo lapu pārlūkā Chrome (Android, Windows vai Mac) un pārliecinies, ka Bluetooth ir ieslēgts.</p>
-  </div>
+  <!-- savienošana: viena karte visiem stāvokļiem, saturu ieliek renderConn() -->
+  <div class="card conn" id="connCard" aria-live="polite"></div>
   <div class="card warn" id="oldFw" hidden>
-    <span class="k" style="color:var(--amber)">Platē ir vecāka programma</span>
-    <p class="muted" id="oldFwTxt">Lietotnei vajag plates programmu v4. Ielādē ESP32 failu <b>si_ble_app.ino</b> no GitHub mapes firmware/si_ble_app un savieno vēlreiz.</p>
+    <h2>Platē ir vecāka programma</h2>
+    <p class="muted" id="oldFwTxt">Lietotnei vajag plates programmu v5 vai jaunāku. Daļa funkciju nestrādās.</p>
   </div>
 
   <!-- ============================================================ AUTO -->
   <section class="tab" id="tab-auto">
-    <div class="dial" id="dialBox"><svg id="dial" viewBox="0 0 320 372" role="img" aria-label="Apgriezienu mērītājs un servisa LED"></svg></div>
-    <div class="duo">
+    <div class="card warn" id="setupCard" hidden>
+      <h2>Pabeidz iestatīšanu</h2>
+      <p class="muted">Dzinējs, odometrs un pēdējie servisi. Aizņem minūti, un tad servisa rādījumi būs īsti.</p>
+      <div class="row"><button class="primary" id="setupGo">Sākt</button><button id="setupLater">Vēlāk</button></div>
+    </div>
+    <div class="dial" id="dialBox"><svg id="dial" viewBox="0 0 320 372" role="img" aria-label="Apgriezienu mērītājs un servisa LED"></svg>
+      <p class="dnote" id="ignNote" hidden>Aizdedze izslēgta</p></div>
+    <div class="tiles needs-data">
       <div class="stat"><span class="k">Ātrums</span><b id="aSpd">–</b><small>km/h</small></div>
-      <div class="stat"><span class="k" id="aOdoK">Odometrs</span><b id="aOdo">–</b><small id="aOdoU">km</small></div>
+      <button class="stat" id="odoTile"><span class="k" id="aOdoK">Odometrs</span><b id="aOdo">–</b><small id="aOdoU">km</small></button>
+      <div class="stat tcard" id="tCard" data-feature="temp">
+        <span class="k">Dzinēja temperatūra</span><b class="tv" id="tVal">–</b>
+        <div class="tbar" id="tBar"><i id="tMark" style="left:0"></i></div>
+        <small id="tHint" hidden></small>
+      </div>
+      <div class="stat tcard" id="vCard" data-feature="vbat">
+        <span class="k">Akumulators</span><b class="tv" id="vVal">–</b>
+        <small id="vInfo"></small>
+        <small id="vHint" hidden></small>
+      </div>
     </div>
-    <div class="card tcard" id="tCard" data-feature="temp">
-      <div class="ch"><span class="k">Dzesēšanas šķidrums</span><span class="tv" id="tVal">–</span></div>
-      <div class="tbar" id="tBar"><i id="tMark" style="left:0"></i></div>
-      <div class="tscale"><span>40</span><span>70</span><span>100</span><span>130 °C</span></div>
-      <p class="muted small" id="tHint" hidden></p>
-    </div>
-    <div class="card tcard" id="vCard" data-feature="vbat">
-      <div class="ch"><span class="k">Akumulators</span><span class="tv" id="vVal">–</span></div>
-      <p class="muted small" id="vInfo"></p>
-      <p class="muted small" id="vHint" hidden></p>
-    </div>
-    <div class="card">
-      <div class="ch"><h2>Šis brauciens</h2><button class="link" id="tripReset">Sākt no jauna</button></div>
-      <dl class="kv">
-        <dt>Attālums</dt><dd id="trM">–</dd>
-        <dt>Laiks kustībā</dt><dd id="trT">–</dd>
-        <dt>Vidējais ātrums</dt><dd id="trA">–</dd>
-        <dt>Augstākie apgriezieni</dt><dd id="trR">–</dd>
-        <dt>Augstākais ātrums</dt><dd id="trS">–</dd>
-        <dt data-feature="temp">Augstākā temperatūra</dt><dd id="trTmp" data-feature="temp">–</dd>
-      </dl>
-    </div>
-    <div class="card" data-feature="trips">
-      <div class="ch"><h2>Braucieni</h2><button class="link" id="tripsAll">Visi</button></div>
-      <div id="tripList"><p class="muted small">Vēl nav braucienu. Tie ierakstās platē un, savienojoties, nonāk telefonā.</p></div>
-    </div>
-    <button class="nextmini" data-go="svc">
-      <span class="k" style="grid-column:1 / span 2">Nākamais serviss</span>
+    <button class="nextmini needs-data" data-go="svc">
+      <span class="k">Nākamais serviss</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       <b id="nmName">–</b><span class="v" id="nmVal">–</span>
       <div class="pips" id="nmPips"></div>
     </button>
+    <div class="card needs-data">
+      <div class="ch"><h2>Šis brauciens</h2><button class="link needs-link" id="tripReset">Sākt no jauna</button></div>
+      <dl class="mini">
+        <div><dt>Attālums</dt><dd id="trM">–</dd></div>
+        <div><dt>Laiks kustībā</dt><dd id="trT">–</dd></div>
+        <div><dt>Vidējais ātrums</dt><dd id="trA">–</dd></div>
+        <div><dt>Augstākais ātrums</dt><dd id="trS">–</dd></div>
+        <div><dt>Augstākie apgr.</dt><dd id="trR">–</dd></div>
+        <div data-feature="temp"><dt>Augstākā temp.</dt><dd id="trTmp">–</dd></div>
+      </dl>
+    </div>
+    <div class="card needs-data" data-feature="trips">
+      <div class="ch"><h2>Braucieni</h2><button class="link" id="tripsAll">Visi</button></div>
+      <div id="tripList"></div>
+    </div>
   </section>
 
   <!-- ============================================================ SERVISS -->
   <section class="tab" id="tab-svc" hidden>
-    <div class="card hero" id="nxCard">
-      <span class="k">Nākamais</span>
-      <div class="hn" id="nxName">–</div>
-      <div class="hv" id="nxVal">–</div>
-      <div class="pips lg" id="nxPips"></div>
-      <p class="muted" id="nxSub"></p>
-    </div>
-    <div class="sect">Grāmatiņa</div>
-    <div class="book" id="book"></div>
-    <div class="sect">Vēsture</div>
-    <div class="card"><ol class="hist" id="histList"></ol></div>
-    <div class="sect">Panelis</div>
-    <div class="card">
-      <div class="ch"><div><span class="k">Auto odometrs</span><div class="big" id="odoCar" style="margin-top:4px">–</div></div><button id="odoEdit">Labot</button></div>
-      <div class="opt"><span class="k">Servisa LED uz paneļa</span>
-        <div class="seg" id="c_siShow"><button data-v="0">Vienmēr</button><button data-v="1">Pirmās 10 s</button></div></div>
-      <details><summary>Kā lasīt servisa LED</summary>
-        <div class="legend">
-          <i style="background:var(--green)"></i><span>Zaļie – atlikušais intervāls, katrs ≈ 20 %</span>
-          <i style="background:var(--yellow)"></i><span>Dzeltenais – laiks servisam</span>
-          <i style="background:var(--red)"></i><span>Sarkanie – nokavēts par 1000 / 2000 / 3000 km vai 1 / 2 / 3 mēnešiem</span>
-        </div>
-        <p class="muted small" style="margin-top:8px">Panelis rāda eļļas maiņu vai inspekciju – to, kurai atlicis mazāk. Atgādinājumi redzami tikai telefonā.</p>
-      </details>
+    <div class="needs-data stack">
+      <div class="shead"><h2>Kas un kad jādara</h2><p class="muted small">Pieskaries, lai atzīmētu izdarītu vai mainītu intervālu.</p></div>
+      <div class="book" id="book"></div>
+      <div class="shead"><h2>Vēsture</h2></div>
+      <div class="card"><ol class="hist" id="histList"></ol></div>
+      <div class="card">
+        <h2>Servisa gaismas panelī</h2>
+        <div class="seg needs-link" id="c_siShow" role="group" aria-label="Kad rādīt servisa gaismas"><button data-v="0">Deg vienmēr</button><button data-v="1">Tikai pirmās 10 s</button></div>
+        <details><summary>Ko nozīmē krāsas</summary>
+          <div class="legend">
+            <i style="background:var(--green)"></i><span>Zaļās: cik intervāla atlicis, katra ap 20 %</span>
+            <i style="background:var(--yellow)"></i><span>Dzeltenā: laiks servisam</span>
+            <i style="background:var(--red)"></i><span>Sarkanās: nokavēts par 1000, 2000, 3000 km vai 1, 2, 3 mēnešiem</span>
+          </div>
+          <p class="muted small" style="margin-top:8px">Panelis rāda eļļas maiņu vai inspekciju, to, kura pienāks ātrāk. Atgādinājumi redzami tikai telefonā.</p>
+        </details>
+      </div>
     </div>
   </section>
 
   <!-- ============================================================ GAISMAS -->
   <section class="tab" id="tab-light" hidden>
-    <div class="card">
-      <h2>Pārslēgšanas indikators</h2>
-      <div class="seg" id="c_profile"><button data-v="0">Sports</button><button data-v="1">Eko</button><button data-v="2">Izslēgts</button></div>
+    <div class="needs-data stack">
+    <div class="note" id="ignNote2" hidden>Aizdedze izslēgta, tāpēc paneļa gaismas tagad nedeg. Iestatījumus mainīt var, redzēsi tos, kad ieslēgsi aizdedzi.</div>
+    <div class="card needs-link">
+      <h2>Pārslēgšanas gaisma</h2>
+      <div class="seg" id="c_profile" role="group" aria-label="Pārslēgšanas gaismas režīms"><button data-v="0">Sports</button><button data-v="1">Eko</button><button data-v="2">Izslēgta</button></div>
       <p class="muted small" id="profHint"></p>
-      <div id="profBody" style="display:flex;flex-direction:column;gap:14px">
-        <div class="scale">
-          <div class="strk" id="strk"></div>
-          <input type="range" id="r_start" step="100" aria-label="Sākums, apgriezieni">
-          <input type="range" id="r_shift" step="100" aria-label="Pārslēgt, apgriezieni">
-          <input type="range" id="r_limit" step="100" aria-label="Limits, apgriezieni">
-          <div class="sticks" id="sticks"></div>
+      <div id="profBody" class="stack">
+        <div class="pv">
+          <div class="pvleds" id="pvLeds"></div>
+          <div class="pvtrack"><div class="strk" id="strk"></div>
+            <input type="range" id="pvRpm" min="0" max="9000" step="50" value="5000" aria-label="Izmēģini: apgriezieni"></div>
+          <div class="pvv"><span>Pavelc un skaties: <b id="pvVal">5000</b> apgr./min</span><label class="chk" data-feature="pvSend"><input type="checkbox" id="pvSend">rādīt uz plates</label></div>
         </div>
         <div class="vals" id="vals">
-          <div class="val"><span class="k"><i class="sw" style="background:var(--green)"></i>Sākums</span>
-            <div class="stp"><button data-k="start" data-d="-100" aria-label="Sākums mazāk">−</button><b id="v_start">–</b><button data-k="start" data-d="100" aria-label="Sākums vairāk">+</button></div></div>
-          <div class="val"><span class="k"><i class="sw" style="background:var(--amber)"></i>Pārslēgt</span>
-            <div class="stp"><button data-k="shift" data-d="-100" aria-label="Pārslēgt mazāk">−</button><b id="v_shift">–</b><button data-k="shift" data-d="100" aria-label="Pārslēgt vairāk">+</button></div></div>
-          <div class="val" id="valLimit"><span class="k"><i class="sw" style="background:var(--red)"></i>Limits</span>
-            <div class="stp"><button data-k="limit" data-d="-100" aria-label="Limits mazāk">−</button><b id="v_limit">–</b><button data-k="limit" data-d="100" aria-label="Limits vairāk">+</button></div></div>
+          <div class="val"><span class="k"><i class="sw" style="background:var(--green)"></i>Sāk iedegties</span>
+            <div class="stp"><button data-k="start" data-d="-100" aria-label="Sāk iedegties: mazāk">−</button><b id="v_start">–</b><button data-k="start" data-d="100" aria-label="Sāk iedegties: vairāk">+</button></div></div>
+          <div class="val"><span class="k"><i class="sw" style="background:var(--amber)"></i>Laiks pārslēgt</span>
+            <div class="stp"><button data-k="shift" data-d="-100" aria-label="Laiks pārslēgt: mazāk">−</button><b id="v_shift">–</b><button data-k="shift" data-d="100" aria-label="Laiks pārslēgt: vairāk">+</button></div></div>
+          <div class="val" id="valLimit"><span class="k"><i class="sw" style="background:var(--red)"></i>Maksimums</span>
+            <div class="stp"><button data-k="limit" data-d="-100" aria-label="Maksimums: mazāk">−</button><b id="v_limit">–</b><button data-k="limit" data-d="100" aria-label="Maksimums: vairāk">+</button></div></div>
         </div>
-        <div class="pv">
-          <span class="k">Priekšskatījums</span>
-          <div class="pvleds" id="pvLeds"></div>
-          <input type="range" id="pvRpm" min="0" max="9000" step="50" value="5000" aria-label="Priekšskatījuma apgriezieni">
-          <div class="pvv"><span><b id="pvVal">5000</b> apgr./min</span><label class="chk" data-feature="pvSend"><input type="checkbox" id="pvSend">rādīt uz plates</label></div>
-        </div>
-        <div class="opt"><span class="k">Līkne</span>
-          <div class="seg" id="c_curve"><button data-v="0">Vienmērīga</button><button data-v="1">Agrīna</button><button data-v="2">Vēlīna</button></div></div>
-        <div class="opt"><span class="k">Rādījums</span>
-          <div class="seg" id="c_fill"><button data-v="0">Pildījums</button><button data-v="1">Punkts</button></div></div>
-        <div class="opt"><span class="k">Signāls pārslēgšanai</span>
-          <div class="seg" id="c_style"><button data-v="0">Visa josla mirgo</button><button data-v="1">Sarkanie mirgo</button><button data-v="2">Deg</button></div></div>
-        <div class="opt"><span class="k">Mirgošanas temps</span>
-          <div class="seg" id="c_tempo"><button data-v="0">Lēni</button><button data-v="1">Vidēji</button><button data-v="2">Ātri</button></div></div>
-        <div class="opt" id="limOpt"><span class="k">Limitētājs</span>
-          <div class="seg" id="c_limiter"><button data-v="0">Izslēgts</button><button data-v="1">Zibšņi</button><button data-v="2">Pārmaiņus</button></div></div>
+        <details id="moreLight"><summary>Pielāgot izskatu</summary>
+          <div class="stack" style="margin-top:10px">
+            <div class="opt"><span class="k">Kā josla aug</span>
+              <div class="seg" id="c_curve"><button data-v="0">Vienmērīgi</button><button data-v="1">Agrāk</button><button data-v="2">Vēlāk</button></div></div>
+            <div class="opt"><span class="k">Kas deg</span>
+              <div class="seg" id="c_fill"><button data-v="0">Visa josla</button><button data-v="1">Viens punkts</button></div></div>
+            <div class="opt"><span class="k">Kad laiks pārslēgt</span>
+              <div class="seg" id="c_style"><button data-v="0">Mirgo visas</button><button data-v="1">Mirgo sarkanās</button><button data-v="2">Deg visas</button></div></div>
+            <div class="opt" id="limOpt"><span class="k">Pie maksimuma</span>
+              <div class="seg" id="c_limiter"><button data-v="0">Nemaina</button><button data-v="1">Zibšņi</button><button data-v="2">Pārmaiņus</button></div></div>
+            <div class="opt"><span class="k">Mirgošanas ātrums</span>
+              <div class="seg" id="c_tempo"><button data-v="0">Lēni</button><button data-v="1">Vidēji</button><button data-v="2">Ātri</button></div></div>
+          </div>
+        </details>
       </div>
-      <label class="opt"><span class="k">Dzinējs</span><select id="c_engine" aria-label="Dzinējs"></select></label>
     </div>
 
-    <div class="card">
+    <div class="card needs-link">
       <h2>Spilgtums</h2>
-      <div class="rangeRow"><span class="muted">Diena</span><input type="range" id="b_day" min="5" max="100" step="5" aria-label="Dienas spilgtums"><b id="b_dayV">–</b></div>
-      <div class="rangeRow"><span class="muted">Nakts</span><input type="range" id="b_night" min="1" max="100" step="1" aria-label="Nakts spilgtums"><b id="b_nightV">–</b></div>
-      <div class="seg" id="c_lightMode"><button data-v="0">Auto</button><button data-v="1">Diena</button><button data-v="2">Nakts</button></div>
+      <div class="rangeRow"><span>Dienā</span><input type="range" id="b_day" min="5" max="100" step="5" aria-label="Dienas spilgtums"><b id="b_dayV">–</b></div>
+      <div class="rangeRow"><span>Naktī</span><input type="range" id="b_night" min="1" max="100" step="1" aria-label="Nakts spilgtums"><b id="b_nightV">–</b></div>
+      <div class="opt"><span class="k">Kuru lietot</span>
+        <div class="seg" id="c_lightMode"><button data-v="0">Pēc auto gaismām</button><button data-v="1">Dienas</button><button data-v="2">Nakts</button></div></div>
       <p class="muted small" id="lightNow"></p>
     </div>
 
-    <div class="card" data-feature="effects">
-      <h2>Efekti</h2>
-      <div id="fxList"></div>
+    <div class="card needs-link">
+      <h2>Animācijas</h2>
+      <div class="opt" data-feature="bootAnim"><span class="k">Ieslēdzot aizdedzi</span>
+        <div class="seg" id="c_boot"><button data-v="0">Nekas</button><button data-v="1">Pārbaude</button><button data-v="2">Knight Rider</button><button data-v="3">Elpošana</button></div></div>
+      <div class="opt" data-feature="effects"><span class="k">Parādīt tagad panelī</span><div id="fxList"></div></div>
     </div>
-
-    <div class="card" data-feature="bootAnim">
-      <h2>Ieslēdzot aizdedzi</h2>
-      <div class="seg" id="c_boot"><button data-v="0">Nekas</button><button data-v="1">Pārbaude</button><button data-v="2">Knight Rider</button><button data-v="3">Elpošana</button></div>
     </div>
   </section>
 
   <!-- ============================================================ IESTATĪJUMI (lietotājam) -->
   <section class="tab" id="tab-set" hidden>
-    <div class="card">
-      <h2>Telefoni un drošība</h2>
-      <dl class="kv">
-        <dt>Aizsardzība</dt><dd id="sSecure">–</dd>
-        <dt>Pievienotie telefoni</dt><dd id="sBonds">–</dd>
-      </dl>
-      <p class="muted small" id="sPairTxt">Savieno ar plati, lai redzētu.</p>
-      <button id="pairBtn">Pievienot vēl vienu telefonu</button>
-      <details><summary>Kā tas strādā</summary>
-        <p class="muted small" style="margin-top:6px">Plate savienojas tikai ar telefoniem, kuros vienreiz ievadīts plates PIN – 6 cipari uz plates uzlīmes.
-          Telefons to atceras, tāpēc PIN vajag tikai pirmo reizi. Jaunu telefonu var pievienot 2 min pēc aizdedzes ieslēgšanas
-          vai 2 min pēc pogas „Pievienot vēl vienu telefonu”. Līdz 3 telefoniem.
-          Plate vienlaikus savienojas ar vienu telefonu, tāpēc pirms otra pievienošanas šo atvieno.</p>
-      </details>
-      <button class="danger" id="forgetBtn">Aizmirst visus telefonus</button>
-    </div>
+    <details class="card acc needs-data" open>
+      <summary><h2>Auto</h2><span class="sv" id="sumCar"></span></summary>
+      <div class="stack needs-link">
+        <label class="opt"><span class="k">Dzinējs</span><select id="c_engine" aria-label="Dzinējs"></select></label>
+        <div class="ch"><div><span class="k">Odometrs</span><div class="big" id="odoCar">–</div></div><button id="odoEdit">Labot</button></div>
+        <div data-feature="gpsCal" class="stack">
+          <div class="calbox" id="calBox"></div>
+          <details><summary>Ievadīt impulsus ar roku</summary>
+            <label class="fld" style="margin-top:8px"><span>Attāluma impulsi uz 1 km</span><div class="inp"><input type="number" inputmode="numeric" id="c_ppk" min="1" max="60000"><em>imp./km</em></div></label>
+          </details>
+        </div>
+      </div>
+    </details>
 
-    <div class="card" data-feature="temp">
-      <h2>Temperatūra</h2>
-      <p class="muted small" id="tNeed" hidden>Vajag plates programmu v5.</p>
-      <div id="tBody" style="display:flex;flex-direction:column;gap:12px">
-        <dl class="kv"><dt>Tagad</dt><dd id="tNow">–</dd><dt>Devēja spriegums</dt><dd id="tMv">–</dd></dl>
-        <span class="k">Kalibrēšana</span>
-        <div id="calPts"></div>
-        <button id="calAdd">Pievienot punktu</button>
-        <details><summary>Kā kalibrēt</summary>
-          <p class="muted small" style="margin-top:6px">Plate mēra devēja spriegumu, grādos to pārvērš pēc taviem punktiem (vajag vismaz 2, labāk 3–4).
-            Iesildot dzinēju, pie dažādām temperatūrām nomēri temperatūru ar infrasarkano termometru uz termostata korpusa
-            un pievieno punktu. Ātrāk, bet aptuvenāk: auksts dzinējs = āra temperatūra, rādītājs pa vidu ≈ 90 °C.</p>
+    <details class="card acc needs-data">
+      <summary><h2>Telefoni</h2><span class="sv" id="sBonds">–</span></summary>
+      <div class="stack needs-link">
+        <p class="muted small" id="sPairTxt"></p>
+        <button id="pairBtn">Pievienot vēl vienu telefonu</button>
+        <details><summary>Pazudis telefons vai jāsāk no jauna</summary>
+          <p class="muted small" style="margin:6px 0 10px">Plate aizmirsīs visus telefonus, arī šo. Tad katrs jāpievieno no jauna ar PIN.</p>
+          <button class="danger wide" id="forgetBtn">Aizmirst visus telefonus</button>
         </details>
-        <span class="k">Robežas</span>
+      </div>
+    </details>
+
+    <details class="card acc needs-data" data-feature="temp">
+      <summary><h2>Temperatūra</h2><span class="sv" id="sumTemp"></span></summary>
+      <p class="muted small" id="tNeed" hidden>Vajag plates programmu v5 vai jaunāku.</p>
+      <div id="tBody" class="stack needs-link">
+        <dl class="kv"><dt>Tagad</dt><dd id="tNow">–</dd><dt>Devēja spriegums</dt><dd id="tMv">–</dd></dl>
+        <span class="k">Kad brīdināt</span>
         <div class="vals">
           <div class="val"><span class="k"><i class="sw" style="background:var(--yellow)"></i>Brīdinājums</span>
             <div class="stp"><button data-t="warn" data-d="-1" aria-label="Brīdinājums zemāk">−</button><b id="v_warn">–</b><button data-t="warn" data-d="1" aria-label="Brīdinājums augstāk">+</button></div></div>
           <div class="val"><span class="k"><i class="sw" style="background:var(--red)"></i>Trauksme</span>
             <div class="stp"><button data-t="alarm" data-d="-1" aria-label="Trauksme zemāk">−</button><b id="v_alarm">–</b><button data-t="alarm" data-d="1" aria-label="Trauksme augstāk">+</button></div></div>
         </div>
-        <div class="opt"><span class="k">Brīdinājums uz plates LED</span>
-          <div class="seg" id="c_tLed"><button data-v="1">Ieslēgts</button><button data-v="0">Izslēgts</button></div></div>
+        <div class="opt"><span class="k">Brīdināt arī ar paneļa gaismām</span>
+          <div class="seg" id="c_tLed"><button data-v="1">Jā</button><button data-v="0">Nē</button></div></div>
         <label class="chk"><input type="checkbox" id="tNotify">Skaņa, vibrācija un paziņojums telefonā</label>
-        <button id="tTest">Pārbaudīt trauksmi telefonā</button>
-      </div>
-    </div>
-
-    <div class="card" data-feature="vbat">
-      <h2>Akumulators</h2>
-      <p class="muted small" id="vNeed" hidden>Vajag plates programmu v6.</p>
-      <div id="vBody" style="display:flex;flex-direction:column;gap:12px">
-        <dl class="kv"><dt>Tagad</dt><dd id="vNow">–</dd><dt>Iedarbinot</dt><dd id="vCrank">–</dd><dt>Kalibrācija</dt><dd id="vCalV">–</dd></dl>
-        <button id="vCalBtn">Kalibrēt pēc multimetra</button>
-        <span class="k">Robežas</span>
-        <div class="vals">
-          <div class="val"><span class="k"><i class="sw" style="background:var(--yellow)"></i>Zems</span>
-            <div class="stp"><button data-vb="low" data-d="-1" aria-label="Zems zemāk">−</button><b id="vb_low" style="white-space:nowrap">–</b><button data-vb="low" data-d="1" aria-label="Zems augstāk">+</button></div></div>
-          <div class="val"><span class="k"><i class="sw" style="background:var(--red)"></i>Nelādē</span>
-            <div class="stp"><button data-vb="charge" data-d="-1" aria-label="Nelādē zemāk">−</button><b id="vb_charge" style="white-space:nowrap">–</b><button data-vb="charge" data-d="1" aria-label="Nelādē augstāk">+</button></div></div>
-          <div class="val"><span class="k"><i class="sw" style="background:var(--red)"></i>Par augstu</span>
-            <div class="stp"><button data-vb="over" data-d="-1" aria-label="Par augstu zemāk">−</button><b id="vb_over" style="white-space:nowrap">–</b><button data-vb="over" data-d="1" aria-label="Par augstu augstāk">+</button></div></div>
-        </div>
-        <details><summary>Ko rāda spriegums</summary>
-          <p class="muted small" style="margin-top:6px">„Zems” brīdina, kad dzinējs izslēgts, „Nelādē” – kad dzinējs griežas ilgāk par 20 s.
-            Ar izslēgtu dzinēju pilns akumulators rāda ~12,6 V, zem 12,0 V tas ir izlādējies.
-            Kad dzinējs griežas, ģenerators lādē: 13,8–14,4 V. Iedarbinot spriegums īsi krītas – ja zem ~9,6 V, akumulators ir vājš.
-            Plate mēra pie paneļa aiz aizsardzības diodes, tāpēc vienreiz kalibrē: nomēri ar multimetru pie akumulatora un ievadi rādījumu.</p>
+        <button id="tTest">Izmēģināt trauksmi telefonā</button>
+        <span class="k">Kalibrēšana</span>
+        <div id="calPts"></div>
+        <button id="calAdd">Pievienot punktu</button>
+        <details><summary>Kā kalibrēt</summary>
+          <p class="muted small" style="margin-top:6px">Vajag vismaz 2 punktus, labāk 3 vai 4. Kamēr dzinējs silst, dažas reizes nomēri temperatūru
+            ar infrasarkano termometru uz termostata korpusa un katru reizi pievieno punktu.
+            Ātrāk, bet aptuvenāk: aukstam dzinējam ievadi gaisa temperatūru, un ap 90 °C, kad paneļa rādītājs ir pa vidu.</p>
         </details>
       </div>
-    </div>
+    </details>
 
-    <div class="card" data-feature="ota">
-      <h2>Plates programmas atjaunināšana</h2>
-      <p class="muted small" id="otaNeed">Vajag plates programmu v6 un savienojumu ar plati.</p>
-      <div id="otaBody" style="display:flex;flex-direction:column;gap:12px" hidden>
-        <p class="muted small">Arduino IDE: Sketch → Export Compiled Binary, tad izvēlies failu <b>si_ble_app.ino.bin</b>.
-          Auto jāstāv ar izslēgtu dzinēju, aizdedze var būt ieslēgta. Telefonu turi tuvu panelim.</p>
+    <details class="card acc needs-data" data-feature="vbat">
+      <summary><h2>Akumulators</h2><span class="sv" id="sumVb"></span></summary>
+      <p class="muted small" id="vNeed" hidden>Vajag plates programmu v6 vai jaunāku.</p>
+      <div id="vBody" class="stack needs-link">
+        <dl class="kv"><dt>Tagad</dt><dd id="vNow">–</dd><dt>Pēdējoreiz iedarbinot</dt><dd id="vCrank">–</dd><dt>Kalibrācija</dt><dd id="vCalV">–</dd></dl>
+        <button id="vCalBtn">Kalibrēt pēc multimetra</button>
+        <span class="k">Kad brīdināt</span>
+        <div class="vals">
+          <div class="val"><span class="k"><i class="sw" style="background:var(--yellow)"></i>Zems, zem</span>
+            <div class="stp"><button data-vb="low" data-d="-1" aria-label="Zems zemāk">−</button><b id="vb_low">–</b><button data-vb="low" data-d="1" aria-label="Zems augstāk">+</button></div></div>
+          <div class="val"><span class="k"><i class="sw" style="background:var(--red)"></i>Nelādē, zem</span>
+            <div class="stp"><button data-vb="charge" data-d="-1" aria-label="Nelādē zemāk">−</button><b id="vb_charge">–</b><button data-vb="charge" data-d="1" aria-label="Nelādē augstāk">+</button></div></div>
+          <div class="val"><span class="k"><i class="sw" style="background:var(--red)"></i>Par augstu, virs</span>
+            <div class="stp"><button data-vb="over" data-d="-1" aria-label="Par augstu zemāk">−</button><b id="vb_over">–</b><button data-vb="over" data-d="1" aria-label="Par augstu augstāk">+</button></div></div>
+        </div>
+        <details><summary>Ko rāda spriegums</summary>
+          <p class="muted small" style="margin-top:6px">Ar izslēgtu dzinēju pilns akumulators rāda ap 12,6 V, zem 12,0 V tas ir izlādējies.
+            Kad dzinējs strādā, ģenerators lādē: 13,8–14,4 V. Iedarbinot spriegums īsi krītas; ja zem 9,6 V, akumulators ir vājš.
+            Plate mēra pie paneļa, tāpēc vienreiz kalibrē: nomēri ar multimetru pie akumulatora un ievadi rādījumu.</p>
+        </details>
+      </div>
+    </details>
+
+    <details class="card acc needs-data" data-feature="ota">
+      <summary><h2>Plates atjaunināšana</h2><span class="sv" id="sumFw"></span></summary>
+      <p class="muted small" id="otaNeed">Vajag savienojumu ar plati, kurā ir programma v6 vai jaunāka.</p>
+      <div id="otaBody" class="stack" hidden>
+        <p class="muted small">Auto jāstāv ar izslēgtu dzinēju. Telefonu turi tuvu panelim un neaizver lietotni.</p>
         <label class="fld"><span>Programmas fails (.bin)</span><input type="file" id="otaFile" accept=".bin,application/octet-stream"></label>
         <dl class="kv"><dt>Fails</dt><dd id="otaName">–</dd><dt>Izmērs</dt><dd id="otaSize">–</dd></dl>
         <div class="prog"><i id="otaBar"></i></div>
         <p class="small" id="otaMsg" aria-live="polite"></p>
         <div class="row"><button class="primary" id="otaGo" disabled>Atjaunināt plati</button><button id="otaStop" hidden>Atcelt</button></div>
       </div>
-    </div>
+    </details>
 
-    <div class="card" data-feature="gpsCal">
-      <h2>Kalibrēšana</h2>
-      <label class="fld"><span>Attāluma impulsi uz km</span><div class="inp"><input type="number" inputmode="numeric" id="c_ppk" min="1" max="60000"><em>imp./km</em></div></label>
-      <div class="calbox" id="calBox"></div>
-    </div>
-
-    <div class="card">
-      <h2>Par lietotni</h2>
+    <details class="card acc" id="aboutCard">
+      <summary><h2>Par lietotni</h2><span class="sv" id="sumApp"></span></summary>
       <dl class="kv">
         <dt>Lietotne</dt><dd id="appVer" style="cursor:default;user-select:none">–</dd>
         <dt>Plates programma</dt><dd id="wFw">–</dd>
-        <dt>Plates nobraukums</dt><dd id="wOdo">–</dd>
-        <dt>Pulkstenis</dt><dd id="wClock">–</dd>
       </dl>
-      <p class="muted small">Android Chrome: ⋮ → „Pievienot sākuma ekrānam”. Ja plate nav sarakstā, atļauj Chrome „Ierīces tuvumā”.</p>
-    </div>
+      <p class="muted small" id="installTip">Lai lietotne būtu sākuma ekrānā: Chrome izvēlnē ⋮ izvēlies „Pievienot sākuma ekrānam”.</p>
+    </details>
   </section>
 
   <!-- ============================================================ DEV (tikai izstrādātāja režīmā) -->
@@ -566,12 +604,13 @@
     <div class="card">
       <h2>Ieejas</h2>
       <dl class="kv">
-        <dt>Apgriezieni · GPIO32</dt><dd id="inRpm">–</dd>
-        <dt>Ātrums · GPIO33</dt><dd id="inSpd">–</dd>
+        <dt>Apgriezieni</dt><dd id="inRpm">–</dd>
+        <dt>Ātrums</dt><dd id="inSpd">–</dd>
         <dt>Impulsi kopš ieslēgšanas</dt><dd id="inPulses">–</dd>
-        <dt>Gaismas · GPIO27</dt><dd id="inLights">–</dd>
+        <dt>Gaismas</dt><dd id="inLights">–</dd>
+        <dt>Aizdedze</dt><dd id="inIgn">–</dd>
       </dl>
-      <p class="muted small">Impulss = savienojums ar GND (vēlāk caur tranzistoru vai optronu no paneļa).</p>
+      <p class="muted small">Maketplate: apgriezieni GPIO32, ātrums GPIO33, gaismas GPIO27 (impulss = GND). SI plate: ST1 4, ST1 5, J3 3, aizdedze ST1 13.</p>
     </div>
 
     <div class="card">
@@ -590,6 +629,9 @@
         <dt>Darbojas</dt><dd id="dUp">–</dd>
         <dt>Noraidītas komandas</dt><dd id="dRej">–</dd>
         <dt>Savienojums</dt><dd id="dLink">–</dd>
+        <dt>Aizsardzība</dt><dd id="sSecure">–</dd>
+        <dt>Plates nobraukums</dt><dd id="wOdo">–</dd>
+        <dt>Pulkstenis</dt><dd id="wClock">–</dd>
       </dl>
       <button class="danger" id="factoryBtn">Rūpnīcas iestatījumi</button>
     </div>
@@ -626,7 +668,7 @@
 
 <script>
 // ================================================================== konstantes
-const APP_VER = '6.0';
+const APP_VER = '7.0';
 const FW_NEED = 5;                       // plates programma, ar kuru lietotne strādā pilnībā
 const SVC = 'e30a0001-0000-4b1d-9c2a-e30515b00001';
 const CMD = 'e30a0002-0000-4b1d-9c2a-e30515b00001';
@@ -699,12 +741,24 @@ function nowEp() { return Math.floor(Date.now() / 1000); }
 function carKm(odoM) { const off = dev.misc ? dev.misc.off : 0; return off ? Math.floor(odoM / 1000) + off : null; }
 
 // ================================================================== cilnes
-function showTab(name) {
+let curTab = 'auto';
+// Android poga „Atpakaļ”: aizver lapu no apakšas, no citas cilnes atgriež uz Auto, un tikai tad iziet
+function showTab(name, fromBack) {
   document.querySelectorAll('section.tab').forEach(s => s.hidden = s.id !== 'tab-' + name);
-  document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('nav.tabbar button').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (name === curTab) return;
   window.scrollTo(0, 0);
-  history.replaceState(null, '', '#' + name);
+  const was = curTab; curTab = name;
+  if (fromBack) return;
+  if (was === 'auto') history.pushState({ tab:name }, '', '#' + name);
+  else history.replaceState({ tab:name }, '', '#' + name);
 }
+let backSkip = 0, sheetNext = null;
+window.addEventListener('popstate', e => {
+  if (backSkip) { backSkip--; if (!backSkip && sheetNext) { const f = sheetNext; sheetNext = null; f(); } return; }
+  if (!$('sheetBg').hidden) { $('sheetBg').hidden = true; return; }
+  showTab((e.state && e.state.tab) || 'auto', true);
+});
 document.querySelectorAll('nav.tabbar button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => showTab(b.dataset.go));
 
@@ -782,9 +836,12 @@ function rescaleDial() {}
 // ================================================================== paketes
 function parse(dv) {
   const n = dv.byteLength, t = String.fromCharCode(dv.getUint8(0));
-  logRx(t, dv);
+  if (!restoring) logRx(t, dv);
+  snapPut(t, dv);
   if (n === 11 && dv.getUint8(0) < 4) { $('oldFw').hidden = false; return; }
   if (t === 'S' || (t === 'M' && n === 12)) { $('oldFw').hidden = false; return; }
+  if (restoring && t === 'L') { dv.setUint16(2, 0); dv.setUint16(4, 0); dv.setUint8(6, 0); dv.setUint8(11, 0); }
+  if (restoring && t === 'X') { if (n >= 19 && dv.getUint32(13, true)) tripLoad(dv.getUint32(13, true)); return; }
   if (t === 'L' && n >= 19) {
     dev.live = { anim:dv.getUint8(1), leds:dv.getUint16(2, true), rpm:dv.getUint16(4, true), speed:dv.getUint8(6), odo:dv.getUint32(7, true),
                  flags:dv.getUint8(11), simSpeed:dv.getUint8(12), simRpm:dv.getUint16(13, true), pulses:dv.getUint32(15, true) };
@@ -804,10 +861,10 @@ function parse(dv) {
     renderMisc();
   } else if (t === 'V' && n >= 14) {
     const i = dv.getUint8(1);
-    if (i < 4) dev.svc[i] = { km:dv.getUint16(2, true), mo:dv.getUint8(4), type:dv.getUint8(5), doneOdo:dv.getUint32(6, true), doneEp:dv.getUint32(10, true) };
+    if (i < 4) dev.svc[i] = { km:dv.getUint16(2, true), mo:dv.getUint8(4), type:dv.getUint8(5), doneOdo:dv.getInt32(6, true), doneEp:dv.getUint32(10, true) };
     renderSvc();
   } else if (t === 'H' && n >= 11) {
-    dev.hist[dv.getUint8(1)] = { what:dv.getUint8(2), ep:dv.getUint32(3, true), odo:dv.getUint32(7, true) };
+    dev.hist[dv.getUint8(1)] = { what:dv.getUint8(2), ep:dv.getUint32(3, true), odo:dv.getInt32(7, true) };
     renderHist();
   } else if (t === 'X' && n >= 13) {
     dev.sec = { fw:dv.getUint8(1), devBuild:dv.getUint8(2), secure:dv.getUint8(3), pairSec:dv.getUint8(4), bonds:dv.getUint8(5),
@@ -851,13 +908,17 @@ function renderLive() {
   $('lpInsp').classList.toggle('lit', !!(L.leds & 0x400));
   setNeedle(L.rpm);
   $('dialBox').classList.toggle('night', !!(L.flags & 4));
-  $('aSpd').textContent = L.speed;
+  $('aSpd').textContent = link ? L.speed : '–';
   const ck = carKm(L.odo);
-  $('aOdoK').textContent = ck !== null ? 'Odometrs' : 'Plates km';
-  $('aOdo').textContent = ck !== null ? fmt(ck) : fmt1(L.odo / 1000);
+  $('aOdo').textContent = ck !== null ? fmt(ck) : '–';
+  $('aOdoU').textContent = ck !== null ? 'km' : 'Iestatīt'; $('aOdoU').classList.toggle('act', ck === null);
+  $('odoCar').textContent = ck !== null ? fmt(ck) + ' km' : 'nav iestatīts'; $('odoEdit').textContent = ck !== null ? 'Labot' : 'Iestatīt';
+  const eng = dev.gear && ENGINES.find(x => x.id === dev.gear.engine);
+  $('sumCar').textContent = [eng ? eng.n : '', ck !== null ? fmt(ck) + ' km' : ''].filter(Boolean).join(' · ');
+  const ignOff = !!(link && L.flags & 32); $('ignNote').hidden = $('ignNote2').hidden = !ignOff; $('inIgn').textContent = ignOff ? 'izslēgta' : 'ieslēgta';
   $('wOdo').textContent = fmt1(L.odo / 1000) + ' km';
   $('wClock').textContent = L.flags & 8 ? 'no telefona ✓' : 'nav iestatīts';
-  $('savedTag').textContent = link ? (L.flags & 2 ? 'saglabā…' : 'saglabāts') : '';
+  $('savedTag').textContent = link && devView() ? (L.flags & 2 ? 'saglabā…' : 'saglabāts') : '';
   // efekti
   document.querySelectorAll('.fx').forEach(r => { const run = +r.dataset.a === L.anim; r.classList.toggle('run', run); r.querySelector('button').innerHTML = run ? ICON_STOP : ICON_PLAY;
     r.querySelector('button').setAttribute('aria-label', (run ? 'Apturēt: ' : 'Sākt: ') + r.dataset.n); });
@@ -871,7 +932,7 @@ function renderLive() {
   $('inSpd').textContent = inSrc ? `${L.speed} km/h · ${fmt1(L.speed * ppk / 3600)} Hz` : 'simulācija';
   $('inPulses').textContent = fmt(L.pulses);
   $('inLights').textContent = L.flags & 16 ? 'ieslēgtas' : 'izslēgtas';
-  $('lightNow').textContent = `Auto – nakts spilgtums, kad ieslēgtas gaismas. Tagad: ${L.flags & 4 ? 'nakts' : 'diena'}, gaismas ${L.flags & 16 ? 'ieslēgtas' : 'izslēgtas'}.`;
+  $('lightNow').textContent = L.flags & 4 ? 'Tagad panelī ir nakts spilgtums.' : 'Tagad panelī ir dienas spilgtums.' + (dev.misc && dev.misc.lightMode === 0 ? ' Nakts spilgtumu redzēsi, kad ieslēgsi auto gaismas.' : '');
   renderSvc(); if (cal) renderCal();
 }
 function renderTrip() {
@@ -884,7 +945,9 @@ function renderTrip() {
   $('trS').textContent = T.maxSpd + ' km/h';
   $('trTmp').textContent = T.maxT ? (T.maxT - 40) + ' °C' : '–';
 }
-$('tripReset').onclick = () => { if (send('j', true)) toast('Jauns brauciens'); };
+$('tripReset').onclick = () => sheet(`<h3>Sākt jaunu braucienu?</h3><p class="lead">Šis brauciens beigsies, un skaitītāji sāksies no nulles.</p>
+  <div class="acts"><button class="primary" id="d_ok">Sākt no jauna</button><button class="ghost" data-x>Atcelt</button></div>`, root => {
+  root.querySelector('#d_ok').onclick = () => { closeSheet(); if (send('j', true)) toast('Jauns brauciens sākts'); }; });
 
 // ================================================================== Serviss
 function svcName(i) { const s = dev.svc[i]; return i === 0 ? 'Eļļas maiņa' : i === 1 ? 'Inspekcija' : (s && REMIND[s.type]) || 'Atgādinājums'; }
@@ -923,7 +986,8 @@ function remainTxt(st) {
   if (kmFirst) { if (kmT) parts.push(kmT); if (moT) parts.push(moT); } else { if (moT) parts.push(moT); if (kmT) parts.push(kmT); }
   return parts;
 }
-function intervalTxt(s) { const a = []; if (s.km) a.push('ik ' + fmt(s.km) + ' km'); if (s.mo) a.push(s.mo + ' mēn.'); return a.join(' · '); }
+function intervalTxt(s) { const a = []; if (s.km) a.push(fmt(s.km) + ' km'); if (s.mo) a.push(s.mo + ' mēn.'); return 'ik ' + a.join(' vai '); }
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
 let bookSig = '';
 function renderSvc() {
@@ -938,37 +1002,33 @@ function renderSvc() {
       if (i >= 2) markFeat(b, 'reminders');
       if (!svcEnabled(i)) {
         if (i < 2) continue;
-        b.className = 'brow add'; b.textContent = '+ Pievienot atgādinājumu'; b.onclick = () => addReminder(i);
+        b.className = 'brow add needs-link'; b.inert = !link; b.style.order = 9; b.textContent = '+ Pievienot atgādinājumu'; b.onclick = () => addReminder(i);
       } else {
         b.id = 'br' + i;
-        b.innerHTML = `<span class="n"></span><span class="v"></span><span class="s"></span><span class="v2"></span><div class="pips">${pipsHtml()}</div>`;
+        b.innerHTML = `<span class="n"></span><span class="v"></span><span class="s"></span><span class="v2"></span>${CHEV}<div class="pips">${pipsHtml()}</div>`;
         b.onclick = () => svcSheet(i);
       }
       book.appendChild(b);
     }
   }
-  let best = -1, bestF = Infinity;
-  for (let i = 0; i < 4; i++) {
-    if (!svcEnabled(i) || (i >= 2 && !remindersOn())) continue;
+  const order = [0, 1, 2, 3].filter(i => svcEnabled(i) && (i < 2 || remindersOn())).sort((a, b) => svcState(a).f - svcState(b).f);   // steidzamākais pirmais
+  const best = order.length ? order[0] : -1;
+  for (const i of order) {
     const s = dev.svc[i], st = svcState(i), [main, extra] = remainTxt(st), late = st.f <= 0, b = $('br' + i);
-    if (st.f < bestF) { bestF = st.f; best = i; }
-    b.className = 'brow' + (late ? (st.lvl >= 1 ? ' over' : ' due') : '');
+    b.style.order = order.indexOf(i);
+    b.className = 'brow' + (i === best ? ' first' : '') + (late ? (st.lvl >= 1 ? ' over' : ' due') : '');
     if (b.dataset.feature) markFeat(b, b.dataset.feature);
-    b.querySelector('.n').innerHTML = svcName(i) + (i < 2 ? '<span class="si">SI</span>' : '');
-    b.querySelector('.v').textContent = st.noDate && !main ? 'nav datuma' : (late ? 'nokavēts ' : '') + (main || '–');
+    b.querySelector('.n').innerHTML = svcName(i) + (i < 2 ? '<span class="si">panelī</span>' : '');
+    b.querySelector('.v').textContent = st.noDate && !main ? 'nav datuma' : (late ? 'nokavēts ' : 'vēl ') + (main || '–');
     b.querySelector('.s').textContent = intervalTxt(s);
-    b.querySelector('.v2').textContent = late ? '' : (extra ? 'vai ' + extra : 'atlicis');
+    b.querySelector('.v2').textContent = late ? '' : (extra ? 'vai ' + extra : dueDate(s) ? 'līdz ' + dueDate(s) : 'atlicis');
     setPips(b.querySelector('.pips'), stateMask(st));
   }
   if (best >= 0) {
     const st = svcState(best), [main, extra] = remainTxt(st), late = st.f <= 0;
-    $('nxCard').className = 'card hero' + (late ? (st.lvl >= 1 ? ' over' : ' due') : '');
-    $('nxName').textContent = svcName(best);
-    $('nxVal').textContent = late ? 'Nokavēts par ' + main : 'Pēc ' + main + (extra ? ' vai ' + extra : '');
-    $('nxSub').textContent = intervalTxt(dev.svc[best]) + (dev.svc[best].doneEp ? ' · pēdējo reizi ' + dateStr(dev.svc[best].doneEp) : '');
-    setPips($('nxPips'), stateMask(st));
     $('nmName').textContent = svcName(best);
-    $('nmVal').textContent = late ? 'nokavēts' : 'pēc ' + main;
+    $('nmVal').textContent = st.noDate && !main ? 'nav datuma' : (late ? 'nokavēts ' : 'vēl ') + main;
+    $('nmVal').style.color = late ? (st.lvl >= 1 ? 'var(--red)' : 'var(--yellow)') : '';
     setPips($('nmPips'), stateMask(st));
   }
 }
@@ -976,91 +1036,135 @@ function renderSvc() {
 function renderHist() {
   const ol = $('histList'), n = dev.misc ? dev.misc.histCount : dev.hist.length;
   const items = dev.hist.slice(0, n).filter(Boolean);
-  if (!items.length) { ol.innerHTML = '<li style="display:block;border:0;padding:0" class="muted">Vēl nav ierakstu. Kad atzīmēsi servisu kā izdarītu, tas parādīsies šeit.</li>'; return; }
+  if (!items.length) { ol.innerHTML = '<li style="display:block;border:0;padding:0" class="muted">Kad atzīmēsi servisu kā izdarītu, tas parādīsies šeit.</li>'; return; }
   ol.innerHTML = items.map(h => { const ck = carKm(h.odo);
-    return `<li><span class="d">${h.ep ? dateStr(h.ep) : '—'}</span><span>${whatName(h.what)}</span><span class="km">${ck !== null ? fmt(ck) + ' km' : fmt1(h.odo / 1000) + ' plates km'}</span></li>`; }).join('');
+    return `<li><span class="d">${h.ep ? dateStr(h.ep) : '—'}</span><span>${whatName(h.what)}</span><span class="km">${ck !== null ? fmt(ck) + ' km' : ''}</span></li>`; }).join('');
 }
 
-function sheet(html, mount) { $('sheet').innerHTML = html; $('sheetBg').hidden = false; $('toast').hidden = true; if (mount) mount($('sheet')); }
-function closeSheet() { $('sheetBg').hidden = true; }
+let sheetFrom = null;
+function sheet(html, mount) {
+  if (backSkip) { sheetNext = () => sheet(html, mount); return; }
+  $('sheet').innerHTML = html.replace(/<h3>(.*?)<\/h3>/, '<div class="sh"><h3>$1</h3><button id="d_close" data-x aria-label="Aizvērt"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>');
+  if ($('sheetBg').hidden) { sheetFrom = document.activeElement; history.pushState({ sheet:1, tab:curTab }, '', location.hash); }
+  $('sheetBg').hidden = false; $('sheet').scrollTop = 0; $('toast').hidden = true;
+  $('sheet').querySelectorAll('[data-x]').forEach(b => b.onclick = closeSheet);
+  if (mount) mount($('sheet'));
+}
+function closeSheet() {
+  if ($('sheetBg').hidden) return;
+  $('sheetBg').hidden = true; backSkip++; history.back();
+  if (sheetFrom && sheetFrom.isConnected) sheetFrom.focus({ preventScroll:true });
+}
 $('sheetBg').addEventListener('click', e => { if (e.target === $('sheetBg')) closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
 function typeOptions(sel) { return Object.entries(REMIND).map(([k, v]) => `<option value="${k}"${+k === sel ? ' selected' : ''}>${v}</option>`).join(''); }
 function intervalFields(km, mo) {
   return `<div class="grid2">
-    <label class="fld"><span>Ik … km</span><div class="inp"><input id="d_km" type="number" inputmode="numeric" min="0" max="60000" step="500" value="${km}"><em>km</em></div></label>
-    <label class="fld"><span>Ik … mēneši</span><div class="inp"><input id="d_mo" type="number" inputmode="numeric" min="0" max="60" value="${mo}"><em>mēn.</em></div></label>
-  </div><p class="muted small">0 nozīmē „neskaitīt”. Var abus – tad brīdina, kurš pienāk pirmais.</p>`;
+    <label class="fld"><span>Pēc kilometriem</span><div class="inp"><input id="d_km" type="number" inputmode="numeric" min="0" max="60000" step="500" placeholder="–" value="${km || ''}"><em>km</em></div></label>
+    <label class="fld"><span>Pēc laika</span><div class="inp"><input id="d_mo" type="number" inputmode="numeric" min="0" max="60" placeholder="–" value="${mo || ''}"><em>mēn.</em></div></label>
+  </div><p class="muted small">Vari aizpildīt vienu vai abus. Ja abus, brīdina tas, kurš pienāk pirmais.</p>`;
 }
 function readInterval(root) { return [Math.max(0, Math.min(60000, Math.round(+root.querySelector('#d_km').value || 0))), Math.max(0, Math.min(60, Math.round(+root.querySelector('#d_mo').value || 0)))]; }
 
+// lauki "pēdējo reizi": datums un (ja zināms auto odometrs un platē ir v7) odometrs tobrīd; km === null – odometra lauka nav
+function lastFields(ep, km) {
+  const d = `<label class="fld"><span>Datums</span><div class="inp"><input id="d_date" type="date" max="${isoDate(0)}" value="${ep < 0 ? '' : isoDate(ep)}"></div></label>`;
+  return km === null ? d : `<div class="grid2">${d}<label class="fld"><span>Odometrs tobrīd</span><div class="inp"><input id="d_then" type="number" inputmode="numeric" min="0" value="${km}"><em>km</em></div></label></div>`;
+}
+function kmNow() { return dev.sec && dev.sec.fw >= 7 && dev.live ? carKm(dev.live.odo) : null; }
+// metri kopš ievadītā odometra; null – lauka nav vai tukšs, NaN – nepareizs
+function backMeters(root, now) {
+  const f = root.querySelector('#d_then'); if (!f || f.value === '') return null;
+  const v = Math.round(+f.value);
+  if (!(v >= 0) || v > now) { toast(`Odometrs tobrīd nevar būt lielāks par ${fmt(now)} km`); return NaN; }
+  return Math.min(200000, now - v) * 1000;
+}
+function dueDate(s) { return s.mo && s.doneEp ? dateStr(s.doneEp + s.mo * MONTH) : ''; }
+
 function svcSheet(i) {
-  const s = dev.svc[i], ck = carKm(s.doneOdo);
-  sheet(`<h3>${svcName(i)}</h3>
-    ${i >= 2 ? `<label class="fld"><span>Kas jāatceras</span><select id="d_type">${typeOptions(s.type)}</select></label>`
-             : `<p class="muted small">Rāda panelī ar uzrakstu ${i === 0 ? 'OIL SERVICE' : 'INSPECTION'}.</p>`}
-    ${intervalFields(s.km, s.mo)}
-    <label class="fld"><span>Pēdējo reizi</span><div class="inp"><input id="d_date" type="date" value="${isoDate(s.doneEp)}"></div></label>
-    <p class="muted small">${s.doneEp ? 'Nobraukums tobrīd: ' + (ck !== null ? fmt(ck) + ' km' : fmt1(s.doneOdo / 1000) + ' plates km') : 'Datums vēl nav atzīmēts.'}</p>
-    <div class="acts">
-      <button class="primary" id="d_done">Izdarīts šodien</button>
-      <button id="d_save">Saglabāt izmaiņas</button>
-      ${i >= 2 ? '<button class="danger" id="d_del">Noņemt atgādinājumu</button>' : ''}
-      <button class="ghost" id="d_close">Aizvērt</button>
-    </div>`, root => {
-    const done = root.querySelector('#d_done');
-    done.onclick = () => {
-      if (!done.classList.contains('confirm')) { done.classList.add('confirm'); done.textContent = 'Apstiprināt – skaitīt no jauna'; return; }
-      if (send(`z${i},${nowEp()}`, true)) { send('q', true); toast(svcName(i) + ' ierakstīta vēsturē'); }
+  const s = dev.svc[i], st = svcState(i), [main, extra] = remainTxt(st), late = st.f <= 0, ck = carKm(s.doneOdo), dd = dueDate(s);
+  const lead = st.noDate && !main ? 'Vēl nav zināms, kad pēdējo reizi darīts.' : late ? `Nokavēts par ${main}.` : `Vēl ${main}${extra ? ' vai ' + extra : ''}${dd ? ` (līdz ${dd})` : ''}.`;
+  sheet(`<h3>${svcName(i)}</h3><p class="lead">${lead}</p>
+    <p class="muted">${s.doneEp ? `Pēdējo reizi ${dateStr(s.doneEp)}${ck !== null && s.km ? ', ' + fmt(ck) + ' km' : ''}. ` : ''}Intervāls: ${intervalTxt(s)}</p>
+    ${link ? '' : '<p class="note">Savieno ar plati, lai atzīmētu vai mainītu.</p>'}
+    <div class="acts"><button class="primary" id="d_done"${link ? '' : ' disabled'}>Atzīmēt kā izdarītu</button><button id="d_edit"${link ? '' : ' disabled'}>Mainīt intervālu vai datumu</button></div>`, root => {
+    root.querySelector('#d_done').onclick = () => svcDone(i);
+    root.querySelector('#d_edit').onclick = () => svcEdit(i);
+  });
+}
+function svcDone(i) {
+  const now = kmNow();
+  sheet(`<h3>${svcName(i)}</h3><p class="lead">Kad tas izdarīts? Ierakstīs vēsturē un sāks skaitīt no jauna.</p>
+    ${lastFields(0, now === null ? null : now)}
+    <div class="acts"><button class="primary" id="d_ok">Ierakstīt</button><button class="ghost" id="d_back">Atpakaļ</button></div>`, root => {
+    root.querySelector('#d_back').onclick = () => svcSheet(i);
+    root.querySelector('#d_ok').onclick = () => {
+      const m = backMeters(root, now); if (Number.isNaN(m)) return;
+      const d = root.querySelector('#d_date').value || isoDate(0), ep = d === isoDate(0) ? nowEp() : epochOf(d);
+      if (send(`z${i},${ep}${m ? ',' + m : ''}`, true)) { send('q', true); toast('Ierakstīts vēsturē: ' + svcName(i)); }
       closeSheet();
     };
+  });
+}
+function svcEdit(i) {
+  const s = dev.svc[i], now = kmNow(), then = now === null ? null : carKm(s.doneOdo);
+  sheet(`<h3>${svcName(i)}</h3>
+    ${i >= 2 ? `<label class="fld"><span>Kas jāatceras</span><select id="d_type">${typeOptions(s.type)}</select></label>` : ''}
+    <span class="k">Atkārtot</span>${intervalFields(s.km, s.mo)}
+    <span class="k">Pēdējo reizi</span>${lastFields(s.doneEp, then)}
+    <div class="acts"><button class="primary" id="d_save">Saglabāt</button>
+      ${i >= 2 ? '<button class="danger" id="d_del">Noņemt atgādinājumu</button>' : ''}<button class="ghost" id="d_back">Atpakaļ</button></div>`, root => {
+    root.querySelector('#d_back').onclick = () => svcSheet(i);
     root.querySelector('#d_save').onclick = () => {
-      const [km, mo] = readInterval(root);
+      const [km, mo] = readInterval(root), m = backMeters(root, now), d = root.querySelector('#d_date').value;
+      if (Number.isNaN(m)) return;
+      if (!km && !mo) return toast('Ievadi kilometrus vai mēnešus');
       if (i >= 2) send(`y${i},${root.querySelector('#d_type').value}`, true);
       send(`i${i},${km},${mo}`, true);
-      const d = root.querySelector('#d_date').value;
-      if (d && d !== isoDate(s.doneEp)) send(`D${i},${epochOf(d)}`, true);
-      closeSheet();
+      const dCh = d && d !== isoDate(s.doneEp), kCh = m !== null && Math.round(+root.querySelector('#d_then').value) !== then;
+      if (dCh || kCh) send(`D${i},${dCh ? epochOf(d) : s.doneEp || nowEp()}${kCh ? ',' + m : ''}`, true);
+      closeSheet(); toast('Saglabāts');
     };
     const del = root.querySelector('#d_del');
-    if (del) del.onclick = () => { send(`y${i},0`, true); send(`i${i},0,0`, true); closeSheet(); };
-    root.querySelector('#d_close').onclick = closeSheet;
+    if (del) del.onclick = () => { send(`y${i},0`, true); send(`i${i},0,0`, true); closeSheet(); toast('Atgādinājums noņemts'); };
   });
 }
 
 function addReminder(i) {
   const used = [2, 3].filter(j => j !== i).map(j => dev.svc[j].type);
-  const first = +Object.keys(REMIND).find(k => !used.includes(+k));
+  const first = +Object.keys(REMIND).find(k => !used.includes(+k)), now = kmNow();
   sheet(`<h3>Jauns atgādinājums</h3>
     <label class="fld"><span>Kas jāatceras</span><select id="d_type">${typeOptions(first)}</select></label>
-    ${intervalFields(0, first === 3 ? 24 : 12)}
-    <label class="fld"><span>Pēdējo reizi</span><div class="inp"><input id="d_date" type="date" value="${isoDate(0)}"></div></label>
-    <div class="acts"><button class="primary" id="d_add">Pievienot</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+    <span class="k">Atkārtot</span>${intervalFields(0, first === 3 ? 24 : 12)}
+    <span class="k">Pēdējo reizi</span>${lastFields(0, now)}
+    <div class="acts"><button class="primary" id="d_add">Pievienot</button></div>`, root => {
     root.querySelector('#d_type').onchange = e => { root.querySelector('#d_mo').value = +e.target.value === 3 ? 24 : 12; };
     root.querySelector('#d_add').onclick = () => {
-      const [km, mo] = readInterval(root);
-      if (!km && !mo) { toast('Ievadi km vai mēnešus'); return; }
+      const [km, mo] = readInterval(root), m = backMeters(root, now);
+      if (Number.isNaN(m)) return;
+      if (!km && !mo) return toast('Ievadi kilometrus vai mēnešus');
       if (!send(`y${i},${root.querySelector('#d_type').value}`, true)) return;
       send(`i${i},${km},${mo}`, true);
-      send(`D${i},${epochOf(root.querySelector('#d_date').value || isoDate(0))}`, true);
-      closeSheet();
+      send(`D${i},${epochOf(root.querySelector('#d_date').value || isoDate(0))}${dev.sec && dev.sec.fw >= 7 ? ',' + (m || 0) : ''}`, true);
+      closeSheet(); toast('Atgādinājums pievienots');
     };
-    root.querySelector('#d_close').onclick = closeSheet;
   });
 }
 
-$('odoEdit').onclick = () => {
+function odoSheet() {
   const cur = dev.live ? carKm(dev.live.odo) : null;
-  sheet(`<h3>Auto odometrs</h3>
-    <p class="muted small">Ievadi, ko tagad rāda auto odometrs. Tad vēsturē būs īstie auto kilometri, nevis plates.</p>
+  if (!link) return toast('Savieno ar plati, lai labotu odometru');
+  sheet(`<h3>Odometrs</h3>
+    <p class="lead">Ievadi to, ko tagad rāda auto. Servisi un vēsture būs auto kilometros.</p>
     <label class="fld"><span>Rādījums tagad</span><div class="inp"><input id="d_odo" type="number" inputmode="numeric" min="0" value="${cur ?? ''}"><em>km</em></div></label>
-    <div class="acts"><button class="primary" id="d_ok">Saglabāt</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
-    root.querySelector('#d_ok').onclick = () => { const v = Math.round(+root.querySelector('#d_odo').value); if (v > 0 && send('o' + v, true)) send('q', true); closeSheet(); };
-    root.querySelector('#d_close').onclick = closeSheet;
+    <div class="acts"><button class="primary" id="d_ok">Saglabāt</button></div>`, root => {
+    root.querySelector('#d_ok').onclick = () => { const v = Math.round(+root.querySelector('#d_odo').value); if (!(v > 0)) return toast('Ievadi odometra rādījumu');
+      if (send('o' + v, true)) { send('q', true); toast('Saglabāts'); } closeSheet(); };
     root.querySelector('#d_odo').focus();
   });
-};
+}
+$('odoEdit').onclick = $('odoTile').onclick = odoSheet;
 onSeg('c_siShow', v => send('T' + v));
 
 // ================================================================== Gaismas
@@ -1070,7 +1174,7 @@ EFFECTS.forEach(f => {
   const r = document.createElement('div'); r.className = 'fx'; r.dataset.a = f.a; r.dataset.n = f.n;
   if (f.feature) r.dataset.feature = f.feature;
   r.innerHTML = `<span class="n">${f.n}</span><span class="d">${f.d}</span><button aria-label="Sākt: ${f.n}">${ICON_PLAY}</button>`;
-  r.querySelector('button').onclick = () => send(r.classList.contains('run') ? 'a0' : 'a' + f.a);
+  r.querySelector('button').onclick = () => { if (dev.live && dev.live.flags & 32) return toast('Vispirms ieslēdz aizdedzi, citādi paneļa gaismas nedeg'); send(r.classList.contains('run') ? 'a0' : 'a' + f.a); };
   $('fxList').appendChild(r);
 });
 $('c_engine').innerHTML =
@@ -1096,21 +1200,19 @@ function renderGear() {
   setSeg('c_profile', g.profile); setSeg('c_fill', g.fill); setSeg('c_style', g.style); setSeg('c_tempo', g.tempo); setSeg('c_limiter', g.limiter);
   $('c_engine').value = g.engine;
   $('profBody').hidden = g.profile === 2;
-  $('profHint').textContent = g.profile === 0 ? 'Josla pildās līdz pārslēgšanas brīdim, pie limita – brīdinājums.'
-    : g.profile === 1 ? 'Ekonomiska braukšana: josla iesaka pārslēgt augstāku pārnesumu agri, kā E30 ekonometrs.'
-    : 'Josla rāda tikai servisa informāciju.';
-  $('limOpt').hidden = g.profile !== 0; $('valLimit').hidden = g.profile !== 0; $('r_limit').hidden = g.profile !== 0;
+  $('profHint').textContent = g.profile === 0 ? 'Josla aug līdz ar apgriezieniem un mirgo, kad laiks pārslēgt.'
+    : g.profile === 1 ? 'Iesaka pārslēgt agri, lai taupītu degvielu.'
+    : 'Panelī deg tikai servisa gaismas.';
+  $('limOpt').hidden = g.profile !== 0; $('valLimit').hidden = g.profile !== 0;
   setSeg('c_curve', prof(curProf()).curve);
   layoutScale(); rescaleDial();
 }
 function layoutScale() {
   const pi = curProf(), p = prof(pi), mx = scaleMax(pi);
-  ['start', 'shift', 'limit'].forEach(k => { const r = $('r_' + k); r.min = 0; r.max = mx; if (!editing || document.activeElement !== r) r.value = p[k]; });
   $('v_start').textContent = fmt(p.start); $('v_shift').textContent = fmt(p.shift); $('v_limit').textContent = fmt(p.limit);
   const pc = v => (v / mx * 100).toFixed(1) + '%';
   const lim = pi === 0 ? p.limit : mx;
   $('strk').style.background = `linear-gradient(90deg, #26292D 0 ${pc(p.start)}, #2F7A3E ${pc(p.start)}, #C9A227 ${pc(p.shift)}, #FF4A3D ${pc(p.shift)} ${pc(lim)}, #5A1A15 ${pc(lim)})`;
-  $('sticks').innerHTML = Array.from({ length:mx / 1000 + 1 }, (_, i) => `<span style="left:${(i * 1000 / mx * 100).toFixed(1)}%">${i}</span>`).join('');
   $('pvRpm').max = mx;
   $('pvVal').textContent = fmt(+$('pvRpm').value);
   updateZones();
@@ -1124,7 +1226,15 @@ function setThr(k, v) {
   if (k === 'limit') p.limit = Math.max(p.shift, Math.min(v, mx));
   editing = true; layoutScale(); sendProfile();
 }
-['start', 'shift', 'limit'].forEach(k => $('r_' + k).addEventListener('input', e => setThr(k, +e.target.value)));
+// turot nospiestu − vai +, vērtība mainās pati
+document.querySelectorAll('.stp button').forEach(b => {
+  let t = 0, held = false;
+  const stop = () => { clearTimeout(t); clearInterval(t); };
+  b.addEventListener('pointerdown', () => { held = false; stop(); t = setTimeout(() => { held = true; t = setInterval(() => b.onclick(), 90); }, 450); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { if (held) { e.stopImmediatePropagation(); e.preventDefault(); held = false; } }, true);
+});
 document.querySelectorAll('.stp button').forEach(b => b.onclick = () => { if (!dev.gear) return toast('Vispirms savieno ar plati'); setThr(b.dataset.k, prof(curProf())[b.dataset.k] + +b.dataset.d); });
 onSeg('c_profile', v => send('Y' + v));
 onSeg('c_curve', v => { const pi = curProf(); prof(pi).curve = v; return send(`l${pi},${v}`); });
@@ -1132,7 +1242,8 @@ onSeg('c_fill', v => send('f' + v));
 onSeg('c_style', v => send('s' + v));
 onSeg('c_tempo', v => send('t' + v));
 onSeg('c_limiter', v => send('x' + v));
-$('c_engine').onchange = e => { const en = ENGINES.find(x => x.id === +e.target.value); send(`g${en.id},${en.c}`); };
+function sendEngine(id) { const en = ENGINES.find(x => x.id === id); return send(`g${en.id},${en.c}`, true); }
+$('c_engine').onchange = e => sendEngine(+e.target.value);
 
 // priekšskatījums – tas pats aprēķins, kas platē
 function pvMask(rpm) {
@@ -1182,12 +1293,12 @@ function renderMisc() {
   if (document.activeElement !== $('c_ppk')) $('c_ppk').value = M.ppk;
   $('wFw').textContent = 'v' + M.fw;
   if (M.fw < FW_NEED) { $('oldFw').hidden = false;
-    $('oldFwTxt').innerHTML = `Platē ir programma v${M.fw} – ${M.fw < 4 ? 'tai nav PIN aizsardzības' : 'tai nav temperatūras un braucienu žurnāla'}. `
-      + `Ielādē v${FW_NEED} (<b>si_ble_app.ino</b> no GitHub mapes firmware/si_ble_app) un savieno vēlreiz.`; }
-  $('srcHint').textContent = M.src ? 'Plate lasa apgriezienus un attālumu no ieejām GPIO32 un GPIO33.'
+    $('oldFwTxt').textContent = `Platē ir programma v${M.fw}, bet lietotnei vajag v${FW_NEED} vai jaunāku. Daļa funkciju nestrādās, kamēr plate nav atjaunināta.`; }
+  $('srcHint').textContent = M.src ? 'Plate lasa īstos paneļa signālus. SI platē LED deg tikai ar ieslēgtu aizdedzi.'
                                    : 'Apgriezienus un ātrumu iestati šeit pat – noder testiem bez auto.';
-  $('odoCar').textContent = M.off ? fmt(Math.floor((dev.live ? dev.live.odo : 0) / 1000) + M.off) + ' km' : 'nav iestatīts';
-  renderHist(); renderSvc(); renderCal();
+  $('sumFw').textContent = 'v' + M.fw;
+  if (dev.live) renderLive();
+  renderHist(); renderSvc(); renderCal(); renderSetup();
 }
 
 // ================================================================== Darbnīca
@@ -1218,30 +1329,30 @@ function hav(a, b) {
 function renderCal() {
   const box = $('calBox'), L = dev.live, panel = !!(dev.misc && dev.misc.src === 1 && link);
   if (!cal) {
-    box.innerHTML = `<span class="k">Kalibrēt braucienā</span>
-      <p class="muted small">Brauc vismaz 3–5 km. Telefons skaita kilometrus ar GPS, plate – impulsus. Ekrānam jāpaliek ieslēgtam.</p>
-      ${panel ? '' : `<p class="muted small" style="color:var(--yellow)">${link ? 'Plate ir simulācijas režīmā – Dev cilnē pārslēdz signālu avotu uz „Panelis”.' : 'Vispirms savieno ar plati.'}</p>`}
-      <button class="primary" id="calGo"${panel ? '' : ' disabled'}>Sākt kalibrēšanu</button>`;
+    box.innerHTML = `<b>Ātrums vai kilometri nesakrīt?</b>
+      <p class="muted small">Nobrauc 3 līdz 5 km, un telefons ar GPS pieskaņos plati pats. Lietotni pa ceļam neaizver.</p>
+      ${panel || !link ? '' : `<p class="muted small" style="color:var(--yellow)">Plate ir simulācijas režīmā${devView() ? '. Dev cilnē pārslēdz signālu avotu uz „Panelis”' : ', tāpēc pieskaņot nevar'}.</p>`}
+      <button class="primary" id="calGo"${panel ? '' : ' disabled'}>Pieskaņot braucienā</button>`;
     $('calGo').onclick = calStart;
     return;
   }
   const pulses = cal.done ? cal.pulses : (L ? (L.pulses - cal.p0) >>> 0 : 0);
   if (!cal.done) {
-    box.innerHTML = `<span class="k">Notiek kalibrēšana</span>
+    box.innerHTML = `<b>Brauc, telefons skaita</b>
       <div class="grid2"><div><div class="big">${fmt(pulses)}</div><span class="muted small">impulsi</span></div>
       <div><div class="big">${fmt1(cal.dist / 1000)}</div><span class="muted small">km pēc GPS${cal.acc ? ' (±' + Math.round(cal.acc) + ' m)' : ''}</span></div></div>
       <button class="primary" id="calEnd">Beigt</button><button class="ghost" id="calCancel">Atcelt</button>`;
     $('calEnd').onclick = calStop; $('calCancel').onclick = calCancel;
     return;
   }
-  box.innerHTML = `<span class="k">Rezultāts</span>
+  box.innerHTML = `<b>Gatavs. Vai kilometri ir pareizi?</b>
     <label class="fld"><span>Nobrauktie km (labo, ja zini precīzāk)</span><div class="inp"><input id="calKm" type="number" inputmode="decimal" step="0.01" value="${(cal.dist / 1000).toFixed(2)}"><em>km</em></div></label>
     <p class="muted small">${fmt(pulses)} impulsi → <b id="calRes" style="color:var(--text)"></b></p>
     <button class="primary" id="calSave">Saglabāt platē</button><button class="ghost" id="calCancel">Atcelt</button>`;
   const upd = () => { const km = +$('calKm').value; $('calRes').textContent = km > 0 ? fmt(pulses / km) + ' imp./km' : '–'; };
   $('calKm').oninput = upd; upd();
   $('calSave').onclick = () => { const km = +$('calKm').value; if (!(km > 0) || !pulses) return toast('Nav datu kalibrēšanai');
-    if (send('P' + Math.round(pulses / km), true)) { toast('Impulsi uz km saglabāti'); cal = null; renderCal(); } };
+    if (send('P' + Math.round(pulses / km), true)) { toast('Pieskaņots un saglabāts'); cal = null; renderCal(); } };
   $('calCancel').onclick = calCancel;
 }
 function calStart() {
@@ -1265,72 +1376,206 @@ function calStop() { cal.pulses = (dev.live.pulses - cal.p0) >>> 0; calFinish();
 function calCancel() { calFinish(); cal = null; renderCal(); }
 
 // ================================================================== savienojums
+// conn.st: idle | choose (Chrome saraksts) | link | pin | retry | fail; conn.msg – kļūdas veids. Visu rāda viena karte connCard.
+const conn = { st:'idle', msg:'', seq:0 };
 let expectDrop = '';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const limit = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('noildze')), ms))]);
+const HELP = {
+  none:{ t:'Plate netika izvēlēta', s:'Nospied „Savienot” un sarakstā pieskaries E30-SI.', l:['Nav sarakstā? Pieej tuvāk auto un pārbaudi, vai akumulators ir pievienots.',
+    'Ja plate ir savienota ar citu telefonu, atvieno to. Vienlaikus var tikai viens.', 'Telefona iestatījumos atļauj pārlūkam Chrome „Ierīces tuvumā”.'] },
+  btoff:{ t:'Bluetooth ir izslēgts', s:'Ieslēdz to telefonā un mēģini vēlreiz.', l:[] },
+  far:{ t:'Plate neatbild', s:'Pieej tuvāk auto un mēģini vēlreiz.', l:['Pārbaudi, vai akumulators ir pievienots.', 'Ja plate ir savienota ar citu telefonu, atvieno to. Vienlaikus var tikai viens.'] },
+  pin:{ t:'Plate šo telefonu nepieņēma', s:'Izslēdz un ieslēdz aizdedzi un 2 minūšu laikā mēģini vēlreiz.', l:['PIN ir 6 cipari uz plates uzlīmes.',
+    'Ja šis telefons agrāk jau bija pievienots: Android iestatījumi → Bluetooth → E30-SI → „Aizmirst”, tad savieno no jauna.', 'Platē var būt ne vairāk kā 3 telefoni.'] },
+  forgot:{ t:'Telefoni aizmirsti', s:'Lai savienotu no jauna: Android iestatījumi → Bluetooth → E30-SI → „Aizmirst”. Tad nospied „Savienot” un ievadi PIN.', l:[] } };
+function connState(st, msg = '') { conn.st = st; conn.msg = msg; renderConn(); }
+function whenTxt(ep) { const d = new Date(ep * 1000), p = n => String(n).padStart(2, '0'), today = isoDate(ep) === isoDate(0);
+  return (today ? 'šodien ' : dateStr(ep) + ' ') + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function renderConn() {
+  const c = $('connCard'), on = !!link, busy = !on && ['choose', 'link', 'pin', 'retry'].includes(conn.st);
+  document.body.classList.toggle('offline', !on);
+  document.body.classList.toggle('nodata', !on && !snapTs);
+  document.querySelectorAll('.needs-link').forEach(e => e.inert = !on);
+  $('connBtn').classList.toggle('on', on); $('connBtn').classList.toggle('busyp', busy);
+  $('connTxt').textContent = on ? (link.kind === 'demo' ? 'Demo' : 'Savienots') : busy ? 'Savienojas…' : 'Savienot';
+  c.hidden = on;
+  if (on) return;
+  const demo = '<button class="ghost" data-c="demo">Apskatīt demo bez plates</button>';
+  c.className = 'card conn';
+  if (!navigator.bluetooth) {
+    c.innerHTML = `<h2>Šeit nevar savienoties ar plati</h2><p class="muted">Šis pārlūks neatļauj lapām Bluetooth. Atver lietotni pārlūkā Chrome, Android telefonā vai datorā.</p>${demo}`;
+  } else if (busy) {
+    const T = { choose:['Izvēlies sarakstā E30-SI', ''], link:['Savienojas ar plati…', ''], retry:['Meklē plati…', snapTs ? 'Savienošos pats, tiklīdz tā būs tuvumā.' : ''],
+      pin:['Ievadi PIN', '6 cipari uz plates uzlīmes, vajag tikai pirmo reizi. Ja PIN logs neparādās, pavelc uz leju telefona paziņojumus.'] }[conn.st];
+    c.innerHTML = `<div class="busy"><i></i><h2>${T[0]}</h2></div>${T[1] ? `<p class="muted">${T[1]}</p>` : ''}${conn.st === 'choose' ? '' : '<button data-c="cancel">Pārtraukt</button>'}`;
+  } else if (conn.st === 'fail') {
+    const H = HELP[conn.msg] || HELP.far;
+    c.innerHTML = `<h2>${H.t}</h2><p class="muted">${H.s}</p>${H.l.length ? `<ul class="muted small tips">${H.l.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      <button class="primary" data-c="go">${conn.msg === 'none' || conn.msg === 'forgot' ? 'Savienot' : 'Mēģināt vēlreiz'}</button>${conn.msg === 'far' ? '<button class="ghost" data-c="choose">Izvēlēties plati no saraksta</button>' : ''}`;
+  } else if (snapTs) {
+    c.className = 'card conn slim';
+    c.innerHTML = `<p>Nav savienots<small>Pēdējie dati: ${whenTxt(snapTs)}</small></p><button class="primary" data-c="go">Savienot</button>`;
+  } else {
+    c.innerHTML = `<h2>Savieno telefonu ar plati</h2>
+      <ol class="steps"><li><span>Apsēdies auto un ieslēdz aizdedzi.</span></li><li><span>Nospied „Savienot” un sarakstā izvēlies <b class="nb">E30-SI</b>.</span></li>
+      <li><span>Ievadi PIN: 6 cipari uz plates uzlīmes. Vajag tikai pirmo reizi.</span></li></ol>
+      <button class="primary" data-c="go">Savienot</button>${demo}`;
+  }
+  c.querySelectorAll('[data-c]').forEach(b => b.onclick = () => ({ go:() => connect(!!device && conn.msg !== 'none' && conn.msg !== 'forgot'), choose:() => connect(false), cancel:connCancel, demo:() => startDemo(true) })[b.dataset.c]());
+}
 function setConnected(on) {
-  $('connBtn').classList.toggle('on', on);
-  $('connTxt').textContent = on ? (link && link.kind === 'demo' ? 'Demo' : 'Savienots') : 'Savienot';
-  if (!on) { $('savedTag').textContent = ''; dev.sec = null; }
-  renderSec(); renderCal();
+  if (!on) { $('savedTag').textContent = ''; dev.sec = dev.temp = dev.vbat = null; liveOff(); } else conn.st = 'idle';
+  renderConn(); renderSec(); renderCal(); renderSetup();
+}
+// bez savienojuma dzīvie rādījumi nedrīkst "iesalt" pēdējā vērtībā
+function liveOff() {
+  setNeedle(0); $('aSpd').textContent = '–'; $('ignNote').hidden = $('ignNote2').hidden = true; $('tAlert').hidden = true;
+  for (let i = 0; i < 9; i++) $('dl' + i).classList.remove('lit');
+  $('lpOil').classList.remove('lit'); $('lpInsp').classList.remove('lit'); $('dialBox').classList.remove('night');
+  document.querySelectorAll('.fx.run').forEach(r => { r.classList.remove('run'); r.querySelector('button').innerHTML = ICON_PLAY; });
+  clearInterval(beepT); beepT = 0; lastTState = 0;
 }
 function resetDev() { dev.live = dev.trip = dev.gear = dev.misc = dev.sec = dev.temp = dev.cal = dev.vbat = dev.ota = null; vbatLast = 0; tripReq = ''; $('tAlert').hidden = true; dev.svc = [null, null, null, null]; dev.hist = []; bookSig = ''; $('oldFw').hidden = true; }
 function dropLink(msg) {
-  const early = link && link.kind === 'ble' && Date.now() - connectedAt < 15000 && !dev.live;
+  const demo = link && link.kind === 'demo', early = !demo && Date.now() - connectedAt < 15000 && !dev.live;
   link = null; setConnected(false);
-  if (expectDrop) { toast(expectDrop); expectDrop = ''; } else if (early) pairHelp(); else if (msg) toast(msg);
+  if (demo) { resetDev(); trips = []; tripKey = null; renderTrips(); snapLoad(); connState('idle'); if (msg) toast(msg); return; }
+  if (expectDrop) { connState('fail', expectDrop); expectDrop = ''; }
+  else if (early) connState('fail', 'pin');
+  else retryLoop();
 }
-function pairHelp(err) {
-  sheet(`<h3>Neizdevās savienot pārī</h3>
-    ${err ? `<p class="muted small">${err}</p>` : ''}
-    <ol class="muted small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-      <li>PIN ir 6 cipari uz plates uzlīmes.</li>
-      <li>Jaunu telefonu var pievienot 2 min pēc aizdedzes ieslēgšanas vai pēc „Pievienot vēl vienu telefonu” citā telefonā.</li>
-      <li>Ja plate sarakstā nav redzama: atvieno no tās otru telefonu – vienlaikus var savienot tikai vienu.</li>
-      <li>Ja telefoni platē tika aizmirsti: Android iestatījumos → Bluetooth → E30-SI → Aizmirst, tad mēģini vēlreiz.</li>
-    </ol>
-    <div class="acts"><button class="primary" id="d_ok">Labi</button></div>`, root => { root.querySelector('#d_ok').onclick = closeSheet; });
+function connCancel() { conn.seq++; try { if (device) device.gatt.disconnect(); } catch (_) {} connState('idle'); }
+const onNotify = e => parse(e.target.value);
+async function openGatt(seq) {
+  const still = () => { if (seq !== conn.seq) { try { device.gatt.disconnect(); } catch (_) {} throw { stop:true }; } };
+  const server = await limit(device.gatt.connect(), 15000); still();
+  const svc = await server.getPrimaryService(SVC);
+  const cmdChr = await svc.getCharacteristic(CMD), stChr = await svc.getCharacteristic(ST);
+  let otaChr = null;
+  try { otaChr = await svc.getCharacteristic(OTA); } catch (_) {}   // v6+
+  still(); connectedAt = Date.now();
+  // lasīšanai vajag PIN – telefons šeit parāda PIN logu (tikai pirmo reizi)
+  const pinT = setTimeout(() => { if (seq === conn.seq) connState('pin'); }, LS.get('known', false) ? 3000 : 0);
+  try { await stChr.readValue(); }
+  catch (e) { try { device.gatt.disconnect(); } catch (_) {} logLine('PIN: ' + e.message, 'er'); throw { pin:true }; }
+  finally { clearTimeout(pinT); }
+  still();
+  stChr.addEventListener('characteristicvaluechanged', onNotify);
+  await stChr.startNotifications(); still();
+  resetDev(); for (const k in snap) delete snap[k];
+  link = { kind:'ble',
+    write: (data, reliable) => (!reliable && cmdChr.properties.writeWithoutResponse && cmdChr.writeValueWithoutResponse)
+      ? cmdChr.writeValueWithoutResponse(data) : (cmdChr.writeValueWithResponse ? cmdChr.writeValueWithResponse(data) : cmdChr.writeValue(data)),
+    ota: otaChr ? data => otaChr.writeValueWithResponse ? otaChr.writeValueWithResponse(data) : otaChr.writeValue(data) : null,
+    close: () => { conn.seq++; link = null; setConnected(false); connState('idle'); device.gatt.disconnect(); } };
+  LS.set('known', true);
+  setConnected(true);
+  send('C' + nowEp(), true);
+  send('q', true);
 }
-async function connect() {
-  if (!navigator.bluetooth) { $('noBt').hidden = false; return; }
-  try {
-    $('connTxt').textContent = 'Meklē…';
-    resetDev();
-    device = await navigator.bluetooth.requestDevice({ filters:[{ services:[SVC] }, { namePrefix:'E30' }], optionalServices:[SVC] });
-    device.addEventListener('gattserverdisconnected', () => { if (link && link.kind === 'ble') dropLink('Savienojums pārtrūka'); });
-    $('connTxt').textContent = 'Savienojas…';
-    const server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(SVC);
-    const cmdChr = await svc.getCharacteristic(CMD);
-    const stChr = await svc.getCharacteristic(ST);
-    let otaChr = null;
-    try { otaChr = await svc.getCharacteristic(OTA); } catch (_) {}   // v6+
-    connectedAt = Date.now();
-    // v4: lasīšanai vajag PIN – telefons šeit parāda PIN logu (tikai pirmo reizi)
-    $('connTxt').textContent = 'PIN…';
-    try { await stChr.readValue(); }
-    catch (e) { try { device.gatt.disconnect(); } catch (_) {} setConnected(false); pairHelp(e.message); return; }
-    stChr.addEventListener('characteristicvaluechanged', e => parse(e.target.value));
-    await stChr.startNotifications();
-    link = { kind:'ble',
-      write: (data, reliable) => (!reliable && cmdChr.properties.writeWithoutResponse && cmdChr.writeValueWithoutResponse)
-        ? cmdChr.writeValueWithoutResponse(data) : (cmdChr.writeValueWithResponse ? cmdChr.writeValueWithResponse(data) : cmdChr.writeValue(data)),
-      ota: otaChr ? data => otaChr.writeValueWithResponse ? otaChr.writeValueWithResponse(data) : otaChr.writeValue(data) : null,
-      close: () => { link = null; setConnected(false); device.gatt.disconnect(); } };
-    setConnected(true);
-    send('C' + nowEp(), true);
-    send('q', true);
-  } catch (e) {
-    link = null; setConnected(false);
-    toast(e.name === 'NotFoundError' ? 'Plate netika izvēlēta' : 'Kļūda: ' + e.message);
+async function connect(again) {
+  if (!navigator.bluetooth) return renderConn();
+  const seq = ++conn.seq;
+  if (!again || !device) {
+    connState('choose');
+    try { useDevice(await navigator.bluetooth.requestDevice({ filters:[{ services:[SVC] }, { namePrefix:'E30' }], optionalServices:[SVC] })); }
+    catch (e) {
+      const avail = navigator.bluetooth.getAvailability ? await navigator.bluetooth.getAvailability().catch(() => true) : true;
+      if (seq === conn.seq) { logLine('izvēle: ' + e.message, 'er'); connState('fail', avail ? 'none' : 'btoff'); }
+      return;
+    }
+    if (seq !== conn.seq) return;
   }
+  connState('link');
+  try { await openGatt(seq); }
+  catch (e) { if (seq !== conn.seq || e.stop) return; if (e.message) logLine('savienojums: ' + e.message, 'er'); link = null; connState('fail', e.pin ? 'pin' : 'far'); }
+}
+function useDevice(d) {
+  if (device === d) return;
+  device = d;
+  d.addEventListener('gattserverdisconnected', () => { if (device === d && link && link.kind === 'ble') dropLink(); });
+}
+// Savienojums pazuda (aizgāji no auto, plate pārstartējas): mēģina pats ~3 min, kamēr lietotne ir atvērta
+async function retryLoop() {
+  const seq = ++conn.seq; connState('retry');
+  let t0 = Date.now();
+  for (let n = 0; Date.now() - t0 < 180000; n++) {
+    await sleep(Math.min(1000 * 2 ** n, 8000));
+    if (document.hidden) { await new Promise(r => { const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); r(); } }; document.addEventListener('visibilitychange', f); }); t0 = Date.now(); n = 0; }
+    if (seq !== conn.seq || link) return;
+    try { await openGatt(seq); return; }
+    catch (e) { if (seq !== conn.seq || e.stop) return; if (e.pin) return connState('fail', 'pin'); try { device.gatt.disconnect(); } catch (_) {} if (conn.st !== 'retry') connState('retry'); }
+  }
+  if (seq === conn.seq && !link) connState('idle');
+}
+// Ja Chrome atceras atļautās ierīces (getDevices), atverot lietotni savienojas bez saraksta
+async function autoConnect() {
+  if (!navigator.bluetooth || !navigator.bluetooth.getDevices || !LS.get('known', false)) return;
+  const ds = await navigator.bluetooth.getDevices().catch(() => []);
+  const d = ds.find(x => (x.name || '').startsWith('E30'));
+  if (d && !link && conn.st === 'idle') { useDevice(d); retryLoop(); }
 }
 $('connBtn').onclick = () => {
   if (link) {
-    sheet(`<h3>Atvienot ${link.kind === 'demo' ? 'demo plati' : 'plati'}?</h3><div class="acts"><button class="primary" id="d_ok">Atvienot</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+    const demo = link.kind === 'demo';
+    sheet(`<h3>${demo ? 'Iziet no demo?' : 'Atvienot plati?'}</h3>${demo ? '' : '<p class="lead">Plate turpina strādāt pati. Telefonu vajag tikai, lai skatītos un mainītu iestatījumus.</p>'}
+      <div class="acts"><button class="primary" id="d_ok">${demo ? 'Iziet' : 'Atvienot'}</button><button class="ghost" data-x>Atcelt</button></div>`, root => {
       root.querySelector('#d_ok').onclick = () => { const l = link; closeSheet(); l.close(); };
-      root.querySelector('#d_close').onclick = closeSheet;
     });
-  } else connect();
+  } else if (['idle', 'fail'].includes(conn.st)) connect(!!device && conn.msg !== 'none' && conn.msg !== 'forgot');
 };
+
+// ------------------------------------------------------------------ pēdējie dati bezsaistei (paketes, kā tās atnāca)
+const snap = {}; let snapTs = 0, restoring = false;
+const snapSave = throttle(() => {
+  if (!link || link.kind !== 'ble' || !['M', 'G', 'L', 'V0', 'V1', 'V2', 'V3'].every(k => snap[k])) return;
+  snapTs = nowEp(); LS.set('snap', { ts:snapTs, p:snap });
+}, 4000);
+function snapPut(t, dv) {
+  if (restoring || !link || link.kind !== 'ble' || !'LTGMVHX'.includes(t)) return;
+  snap[t === 'V' || t === 'H' ? t + dv.getUint8(1) : t] = hex(dv); snapSave();
+}
+function snapLoad() {
+  const s = LS.get('snap', null); if (!s || !s.p || !s.p.M) return;
+  snapTs = s.ts; restoring = true;
+  try { ['X', 'M', 'G', 'L', 'T', ...Object.keys(s.p).filter(k => k.length > 1).sort()].forEach(k => { if (s.p[k]) parse(new DataView(new Uint8Array(s.p[k].match(/../g).map(h => parseInt(h, 16))).buffer)); }); }
+  catch (_) { snapTs = 0; }
+  restoring = false; liveOff(); renderMisc();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) snapSave(); });
+
+// ekrāns neizdziest, kamēr dzinējs strādā un atvērta cilne Auto
+let wake = null, wakeBusy = false;
+setInterval(async () => {
+  const want = !!(link && link.kind === 'ble' && !document.hidden && !$('tab-auto').hidden && dev.live && dev.live.rpm > 0);
+  if (!navigator.wakeLock || wakeBusy || want === !!wake) return;
+  wakeBusy = true;
+  try { if (want) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } else { await wake.release(); wake = null; } } catch (_) {}
+  wakeBusy = false;
+}, 3000);
+
+// ------------------------------------------------------------------ pirmā iestatīšana: dzinējs, odometrs, pēdējie servisi
+function renderSetup() { $('setupCard').hidden = !(link && dev.misc && dev.misc.off === 0 && !LS.get('setupLater', false)); }
+$('setupLater').onclick = () => { LS.set('setupLater', true); renderSetup(); toast('Vēlāk to atradīsi cilnē Iestatījumi → Auto'); };
+$('setupGo').onclick = () => setupStep(0);
+let setupKm = 0;
+function setupStep(n) {
+  const dots = `<div class="prgdots" role="img" aria-label="Solis ${n + 1} no 4">${[0, 1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+  const acts = last => `<div class="acts"><button class="primary" id="d_ok">${last ? 'Pabeigt' : 'Tālāk'}</button><button class="ghost" id="d_skip">Izlaist</button></div>`;
+  const next = () => n < 3 ? setupStep(n + 1) : (closeSheet(), send('q', true), toast('Gatavs! Servisa rādījumi tagad ir īsti.'));
+  const mount = fn => root => { root.querySelector('#d_skip').onclick = next; root.querySelector('#d_ok').onclick = () => { if (fn(root) !== false) next(); }; };
+  if (n === 0) return sheet(`<h3>Kāds dzinējs ir auto?</h3>${dots}<p class="lead">No tā atkarīgs, cik precīzi rāda apgriezienus.</p>
+    <label class="fld"><span>Dzinējs</span><select id="d_eng">${$('c_engine').innerHTML}</select></label>${acts()}`,
+    root => { root.querySelector('#d_eng').value = dev.gear ? dev.gear.engine : 6; mount(r => sendEngine(+r.querySelector('#d_eng').value))(root); });
+  if (n === 1) return sheet(`<h3>Ko tagad rāda odometrs?</h3>${dots}<p class="lead">Tad servisi un vēsture būs auto kilometros.</p>
+    <label class="fld"><span>Odometrs</span><div class="inp"><input id="d_odo" type="number" inputmode="numeric" min="0" placeholder="piem. 245300"><em>km</em></div></label>${acts()}`,
+    mount(r => { const v = Math.round(+r.querySelector('#d_odo').value); if (!(v > 0)) { toast('Ievadi odometra rādījumu vai nospied „Izlaist”'); return false; } setupKm = v; send('o' + v, true); }));
+  const i = n - 2;
+  sheet(`<h3>${i ? 'Kad bija pēdējā inspekcija?' : 'Kad pēdējo reizi mainīta eļļa?'}</h3>${dots}<p class="lead">${i ? 'Aptuveni der. Ja nezini, izlaid, un skaitīs no šodienas.' : 'Aptuveni der. Intervālu vēlāk vari mainīt cilnē Serviss.'}</p>
+    ${lastFields(-1, setupKm && dev.sec && dev.sec.fw >= 7 ? '' : null)}${acts(n === 3)}`,
+    mount(r => { if (!r.querySelector('#d_date').value) { toast('Izvēlies datumu vai nospied „Izlaist”'); return false; } const m = backMeters(r, setupKm); if (Number.isNaN(m)) return false; send(`D${i},${epochOf(r.querySelector('#d_date').value)}${m === null ? '' : ',' + m}`, true); }));
+}
 
 // ================================================================== temperatūra
 const T_MIN = 40, T_MAX = 130;
@@ -1338,7 +1583,7 @@ const tPct = c => Math.max(0, Math.min(100, (c - T_MIN) / (T_MAX - T_MIN) * 100)
 function renderTemp() {
   const K = dev.temp, v5 = !!(dev.sec && dev.sec.fw >= 5) || !!K;
   $('tNeed').hidden = v5 || !link; $('tBody').hidden = !v5 && !!link;
-  if (!K) { $('tVal').textContent = '–'; $('tHint').hidden = true; return; }
+  if (!K) { $('tVal').textContent = '–'; $('tHint').hidden = true; $('tMark').style.opacity = 0; $('tCard').classList.remove('warn', 'alarm'); $('sumTemp').textContent = ''; return; }
   const W = K.warn, A = K.alarm;
   $('tBar').style.background = `linear-gradient(90deg, #2B5C8A 0 ${tPct(60)}%, #2F7A3E ${tPct(60)}% ${tPct(W)}%, #C9A227 ${tPct(W)}% ${tPct(A)}%, #C8352B ${tPct(A)}%)`;
   const has = K.c !== null;
@@ -1347,9 +1592,10 @@ function renderTemp() {
   $('tMark').style.opacity = has ? 1 : 0;
   $('tCard').classList.toggle('alarm', K.state === 2); $('tCard').classList.toggle('warn', K.state === 1);
   const hint = K.fault === 1 ? 'Devēja līnija pie masas – pārbaudi vadu.' : K.fault === 2 ? (dev.misc && dev.misc.src === 0 ? 'Simulācijā – iestati devēja spriegumu Dev cilnē.' : 'Nav signāla no devēja.')
-    : K.n < 2 ? 'Nav kalibrēts – Iestatījumi → Temperatūra.' : K.c !== null && K.c < 60 ? 'Dzinējs vēl auksts – saudzē apgriezienus.' : '';
+    : K.n < 2 ? 'Nav kalibrēts. Atver Iestatījumi → Temperatūra.' : K.c !== null && K.c < 60 ? 'Dzinējs vēl auksts, saudzē' : '';
   $('tHint').textContent = hint; $('tHint').hidden = !hint;
   // Iestatījumi
+  $('sumTemp').textContent = has ? Math.round(K.c) + ' °C' : K.n < 2 ? 'nav kalibrēta' : 'nav signāla';
   $('tNow').textContent = has ? fmt1(K.c) + ' °C' : (K.n < 2 ? 'nav kalibrēts' : '–');
   $('tMv').textContent = K.fault === 2 && !K.mv ? '–' : (K.mv / 1000).toFixed(2).replace('.', ',') + ' V';
   if (!tEditing) { $('v_warn').textContent = W + ' °C'; $('v_alarm').textContent = A + ' °C'; }
@@ -1378,7 +1624,7 @@ $('calAdd').onclick = () => {
     <p class="muted small">Pašreizējais devēja spriegums ņemts no plates. Ievadi, cik grādu tagad ir dzesēšanas šķidrumam.</p>
     <div class="pv"><span class="k">Spriegums tagad</span><div class="big" id="d_mv">–</div></div>
     <label class="fld"><span>Temperatūra</span><div class="inp"><input id="d_c" type="number" inputmode="numeric" min="-40" max="150" step="1"><em>°C</em></div></label>
-    <div class="acts"><button class="primary" id="d_ok">Saglabāt punktu</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+    <div class="acts"><button class="primary" id="d_ok">Saglabāt punktu</button></div>`, root => {
     const upd = () => { if (!root.isConnected || $('sheetBg').hidden) return clearInterval(tm); const K = dev.temp;
       root.querySelector('#d_mv').textContent = K ? (K.mv / 1000).toFixed(2).replace('.', ',') + ' V' : '–'; };
     const tm = setInterval(upd, 300); upd();
@@ -1388,7 +1634,6 @@ $('calAdd').onclick = () => {
       if (!(c >= -40 && c <= 150) || root.querySelector('#d_c').value === '') return toast('Ievadi temperatūru no −40 līdz 150 °C');
       if (send(`c${Math.round(K.mv)},${c}`, true)) toast('Punkts saglabāts'); closeSheet();
     };
-    root.querySelector('#d_close').onclick = closeSheet;
     root.querySelector('#d_c').focus();
   });
 };
@@ -1396,22 +1641,23 @@ $('calAdd').onclick = () => {
 // ================================================================== akumulators (v6)
 const fmtV = mv => (mv / 1000).toLocaleString('lv-LV', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const fmtV1 = x10 => (x10 / 10).toLocaleString('lv-LV', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' V';
-const V_HINT = { 1:'Akumulators izlādējies – uzlādē to vai meklē strāvas noplūdi.', 2:'Ģenerators nelādē – pārbaudi siksnu, ģeneratoru un vadus.',
-                 3:'Spriegums par augstu – visticamāk bojāts sprieguma regulators.' };
+const V_HINT = { 1:'Akumulators izlādējies. Uzlādē to.', 2:'Ģenerators nelādē. Pārbaudi siksnu un vadus.',
+                 3:'Spriegums par augstu. Pārbaudi sprieguma regulatoru.' };
 function crankText(mv) { return !mv ? '–' : fmtV(mv) + ' V' + (mv >= 10000 ? ' – labi' : mv >= 9600 ? ' – robežās' : ' – akumulators vājš'); }
 function renderVbat() {
   const V = dev.vbat, v6 = !!(dev.sec && dev.sec.fw >= 6) || !!V;
   $('vNeed').hidden = v6 || !link; $('vBody').hidden = !v6 && !!link;
-  if (!V) { $('vVal').textContent = '–'; $('vInfo').textContent = ''; $('vHint').hidden = true; return; }
+  if (!V) { $('vVal').textContent = '–'; $('vInfo').textContent = ''; $('vHint').hidden = true; $('vCard').classList.remove('warn', 'alarm'); $('sumVb').textContent = ''; return; }
   const has = !V.fault && V.mv > 0;
   $('vVal').innerHTML = has ? `${fmtV(V.mv)}<small>V</small>` : '–';
   $('vCard').classList.toggle('warn', V.state === 1); $('vCard').classList.toggle('alarm', V.state >= 2);
-  $('vInfo').textContent = [V.engine ? 'dzinējs griežas' : 'dzinējs izslēgts', V.crank ? 'iedarbinot ' + fmtV(V.crank) + ' V' : ''].filter(Boolean).join(' · ');
+  $('vInfo').textContent = V.engine ? 'dzinējs strādā' : 'dzinējs izslēgts';
   const hint = !has ? (dev.misc && dev.misc.src === 0 ? 'Simulācijā – iestati spriegumu Dev cilnē.' : 'Nav sprieguma mērījuma.') : V_HINT[V.state] || '';
   $('vHint').textContent = hint; $('vHint').hidden = !hint;
+  $('sumVb').textContent = has ? fmtV1(Math.round(V.mv / 100)) : '';
   $('vNow').textContent = has ? fmtV(V.mv) + ' V' : '–';
   $('vCrank').textContent = crankText(V.crank);
-  $('vCalV').textContent = V.cal ? (V.cal > 0 ? '+' : '−') + Math.abs(V.cal / 1000).toFixed(2).replace('.', ',') + ' V' : 'nav (vēl nav kalibrēts)';
+  $('vCalV').textContent = V.cal ? (V.cal > 0 ? '+' : '−') + Math.abs(V.cal / 1000).toFixed(2).replace('.', ',') + ' V' : 'nav';
   if (!vbEditing) { $('vb_low').textContent = fmtV1(V.low); $('vb_charge').textContent = fmtV1(V.charge); $('vb_over').textContent = fmtV1(V.over); }
   $('vCalBtn').disabled = !link || !has;
   if (!drag.vb && dev.misc && dev.misc.src === 0 && V.mv) { $('simVb').value = V.mv; $('simVbV').textContent = fmtV(V.mv); }
@@ -1432,7 +1678,7 @@ $('vCalBtn').onclick = () => {
     <p class="muted small">Nomēri ar multimetru tieši pie akumulatora spailēm un ievadi rādījumu. Plate pieskaņos savu mērījumu.</p>
     <div class="pv"><span class="k">Plate rāda tagad</span><div class="big" id="d_vb">–</div></div>
     <label class="fld"><span>Multimetrs rāda</span><div class="inp"><input id="d_v" type="text" inputmode="decimal" placeholder="12,45"><em>V</em></div></label>
-    <div class="acts"><button class="primary" id="d_ok">Kalibrēt</button><button class="ghost" id="d_reset">Noņemt kalibrāciju</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+    <div class="acts"><button class="primary" id="d_ok">Kalibrēt</button><button class="ghost" id="d_reset">Noņemt kalibrāciju</button></div>`, root => {
     const upd = () => { if (!root.isConnected || $('sheetBg').hidden) return clearInterval(tm); const V = dev.vbat;
       root.querySelector('#d_vb').textContent = V && V.mv ? fmtV(V.mv) + ' V' : '–'; };
     const tm = setInterval(upd, 300); upd();
@@ -1442,7 +1688,6 @@ $('vCalBtn').onclick = () => {
       if (send('N' + Math.round(v * 1000), true)) toast('Kalibrēts'); closeSheet();
     };
     root.querySelector('#d_reset').onclick = () => { if (send('N', true)) toast('Kalibrācija noņemta'); closeSheet(); };
-    root.querySelector('#d_close').onclick = closeSheet;
     root.querySelector('#d_v').focus();
   });
 };
@@ -1461,7 +1706,7 @@ function otaMsg(t, err) { $('otaMsg').textContent = t; $('otaMsg').style.color =
 function renderOta() {
   const can = !!(link && link.ota);
   $('otaNeed').hidden = can; $('otaBody').hidden = !can;
-  $('otaNeed').textContent = link && link.kind === 'demo' ? 'Demo platē programmu atjaunināt nevar.' : 'Vajag plates programmu v6 un savienojumu ar plati.';
+  $('otaNeed').textContent = link && link.kind === 'demo' ? 'Demo platē programmu atjaunināt nevar.' : 'Vajag savienojumu ar plati, kurā ir programma v6 vai jaunāka.';
   $('otaGo').disabled = !can || !otaImg || !!otaRun;
 }
 $('otaFile').onchange = async e => {
@@ -1469,7 +1714,7 @@ $('otaFile').onchange = async e => {
   if (!f) { $('otaName').textContent = $('otaSize').textContent = '–'; return renderOta(); }
   const buf = new Uint8Array(await f.arrayBuffer());
   $('otaName').textContent = f.name; $('otaSize').textContent = fmt(buf.length / 1024) + ' KB';
-  if (buf.length < 1024 || buf.length > 3 * 1024 * 1024 || buf[0] !== 0xE9) { otaMsg('Tas nav ESP32 programmas fails (.bin no Export Compiled Binary).', true); return renderOta(); }
+  if (buf.length < 1024 || buf.length > 3 * 1024 * 1024 || buf[0] !== 0xE9) { otaMsg('Tas nav ESP32 programmas fails. Vajag .bin failu.', true); return renderOta(); }
   otaImg = buf; otaSha = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
   otaMsg('Fails gatavs. SHA-256 ' + [...otaSha.slice(0, 4)].map(b => b.toString(16).padStart(2, '0')).join('') + '…');
   renderOta();
@@ -1479,9 +1724,8 @@ $('otaGo').onclick = () => {
   sheet(`<h3>Atjaunināt plates programmu?</h3>
     <p class="muted small">Auto jāstāv ar izslēgtu dzinēju. Atjaunināšana ilgst ~1–3 min, plate pēc tam pārstartēsies.
       Iestatījumi, nobraukums un PIN paliek.</p>
-    <div class="acts"><button class="primary" id="d_ok">Atjaunināt</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+    <div class="acts"><button class="primary" id="d_ok">Atjaunināt</button></div>`, root => {
     root.querySelector('#d_ok').onclick = () => { closeSheet(); runOta(); };
-    root.querySelector('#d_close').onclick = closeSheet;
   });
 };
 $('otaStop').onclick = () => { if (otaRun) otaRun.stop = true; };
@@ -1522,7 +1766,7 @@ async function runOta() {
     if (o1.state !== 2) return fail(OTA_ERRS[o1.err] || 'kļūda ' + o1.err);
     $('otaBar').style.width = '100%';
     otaImg = null; $('otaFile').value = '';
-    otaMsg('Gatavs! Plate pārstartējas – pēc ~10 s savienojies no jauna un pārbaudi versiju sadaļā „Par lietotni”.');
+    otaMsg('Gatavs! Plate pārstartējas, telefons savienosies no jauna pats.');
     toast('Plates programma atjaunināta');
   } catch (e) { fail(e.message); }
   finally { otaRun = null; $('otaStop').hidden = true; renderOta(); }
@@ -1600,14 +1844,14 @@ function tripRow(t) {
   return `<button class="trip" data-s="${t.s}"><span class="n">${tripDate(t)}${t.fl & 4 ? ' · turpinās' : ''}</span><span class="km">${fmt1(t.m / 1000)} km</span>
     <span class="x"><span>${dur(t.d)}</span><span>${t.d >= 60 ? fmt(t.m / t.d * 3.6) + ' km/h vid.' : ''}</span><span>max ${t.v} km/h</span>${tc}</span></button>`;
 }
-function bindTrips(root) { root.querySelectorAll('.trip').forEach(b => b.onclick = () => tripSheet(trips.find(t => t.s === +b.dataset.s))); }
+function bindTrips(root, back) { root.querySelectorAll('.trip').forEach(b => b.onclick = () => tripSheet(trips.find(t => t.s === +b.dataset.s), back)); }
 function renderTrips() {
   const last = trips.slice(-5).reverse();
-  $('tripList').innerHTML = last.length ? last.map(tripRow).join('') : '<p class="muted small">Vēl nav braucienu. Tie ierakstās platē un, savienojoties, nonāk telefonā.</p>';
+  $('tripList').innerHTML = last.length ? last.map(tripRow).join('') : '<p class="muted small">Plate ieraksta braucienus pati. Kad savienosies, tie parādīsies šeit.</p>';
   bindTrips($('tripList'));
-  $('tripsAll').textContent = trips.length ? `Visi (${trips.length})` : 'Visi';
+  $('tripsAll').textContent = trips.length ? `Visi (${trips.length})` : 'Visi'; $('tripsAll').hidden = !trips.length;
 }
-function tripSheet(t) {
+function tripSheet(t, back) {
   if (!t) return;
   const row = (k, v) => v === null || v === undefined || v === '' ? '' : `<dt>${k}</dt><dd>${v}</dd>`;
   sheet(`<h3>Brauciens ${t.s}</h3><p class="muted small">${tripDate(t)}${t.fl & 4 ? ' · vēl turpinās' : ''}</p>
@@ -1615,19 +1859,18 @@ function tripSheet(t) {
       ${row('Vidējais ātrums', t.d >= 60 ? fmt(t.m / t.d * 3.6) + ' km/h' : '')}${row('Augstākais ātrums', t.v + ' km/h')}${row('Augstākie apgriezieni', fmt(t.r))}
       ${row('Augstākā temperatūra', t.t === null ? '' : t.t + ' °C' + (t.fl & 2 ? ' – trauksme' : t.fl & 1 ? ' – brīdinājums' : ''))}
       ${row('Zemākais akumulatora spriegums', t.b ? fmt1(t.b) + ' V' : '')}${row('Degviela', t.f ? fmt1(t.f) + ' l' : '')}</dl>
-    <div class="acts"><button class="ghost" id="d_close">Aizvērt</button></div>`, root => root.querySelector('#d_close').onclick = closeSheet);
+    ${back ? '<div class="acts"><button id="d_back">Atpakaļ uz sarakstu</button></div>' : ''}`, root => { if (back) root.querySelector('#d_back').onclick = back; });
 }
-$('tripsAll').onclick = () => {
+const tripsSheet = $('tripsAll').onclick = () => {
   if (!trips.length) return toast('Vēl nav braucienu');
   const groups = {};
   [...trips].reverse().forEach(t => { const dd = t.e ? new Date(t.e * 1000) : null, mn = dd ? dd.toLocaleDateString('lv-LV', { month:'long' }) : '';
     const k = dd ? mn[0].toUpperCase() + mn.slice(1) + ' ' + dd.getFullYear() : 'Bez datuma'; (groups[k] = groups[k] || []).push(t); });
   const html = Object.entries(groups).map(([k, g]) => { const km = g.reduce((a, t) => a + t.m, 0) / 1000, sec = g.reduce((a, t) => a + t.d, 0);
     return `<div class="mhead"><b>${k}</b><span>${g.length} br. · ${fmt1(km)} km · ${dur(sec)}</span></div>${g.map(tripRow).join('')}`; }).join('');
-  sheet(`<h3>Braucieni</h3>${html}<div class="acts"><button id="d_csv">Eksportēt CSV</button><button class="ghost" id="d_close">Aizvērt</button></div>`, root => {
-    bindTrips(root);
+  sheet(`<h3>Braucieni</h3>${html}<div class="acts"><button id="d_csv">Saglabāt kā tabulu (CSV)</button></div>`, root => {
+    bindTrips(root, tripsSheet);
     root.querySelector('#d_csv').onclick = tripCsv;
-    root.querySelector('#d_close').onclick = closeSheet;
   });
 };
 function tripCsv() {
@@ -1640,22 +1883,19 @@ function tripCsv() {
 }
 
 // ================================================================== Iestatījumi: telefoni un drošība
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function pairLeft() { const S = dev.sec; if (!S || !S.pairSec) return 0; if (S.pairSec === 255) return Infinity; return Math.max(0, S.pairSec - (Date.now() - dev.secAt) / 1000); }
 function renderSec() {
   const S = dev.sec, M = dev.misc;
-  if (!link) { $('sSecure').textContent = '–'; $('sBonds').textContent = '–'; $('sPairTxt').textContent = 'Savieno ar plati, lai redzētu.'; }
-  else if (!S) { $('sSecure').textContent = M && M.fw < 4 ? 'nav (programma v' + M.fw + ')' : '…'; $('sBonds').textContent = '–';
-                 $('sPairTxt').textContent = M && M.fw < 4 ? 'Ielādē platē programmu v4, tad savienojumam vajadzēs PIN.' : ''; }
-  else {
-    $('sSecure').textContent = S.secure ? 'ar PIN ✓' : 'nav';
-    $('sBonds').textContent = `${S.bonds} no ${S.maxBonds}`;
-    const left = pairLeft();
-    $('sPairTxt').textContent = left === Infinity ? 'Platei vēl nav neviena telefona – pievienot var jebkurā brīdī.'
-      : left > 0 ? `Jaunu telefonu var pievienot vēl ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} – atvieno šo telefonu, tad otrā atver lietotni, „Savienot” un ievadi PIN.`
-      : 'Jaunu telefonu var pievienot 2 min pēc aizdedzes ieslēgšanas vai ar pogu zemāk.';
-  }
+  $('sSecure').textContent = S && S.secure ? 'ar PIN ✓' : link && !S && M && M.fw < 4 ? 'nav (programma v' + M.fw + ')' : '–';
+  $('sBonds').textContent = S ? `${S.bonds} no ${S.maxBonds}` : '';
+  const left = pairLeft();
+  $('sPairTxt').textContent = !S ? '' : left === Infinity ? 'Platei vēl nav neviena telefona, pievienot var jebkurā brīdī.'
+    : S.bonds >= S.maxBonds ? 'Platē jau ir 3 telefoni, vairāk nevar. Lai pievienotu citu, vispirms aizmirsti visus.'
+    : left > 0 ? `Jaunu telefonu var pievienot vēl ${clock(left)}.`
+    : 'Telefons jāpievieno vienreiz ar PIN, pēc tam plate to atceras. Var būt līdz 3 telefoniem.';
   const v4 = !!S;
-  $('pairBtn').disabled = !v4; $('forgetBtn').disabled = !v4;
+  $('pairBtn').disabled = !v4 || S.bonds >= S.maxBonds; $('forgetBtn').disabled = !v4;
   $('dFw').textContent = S ? 'v' + S.fw : (M ? 'v' + M.fw : '–');
   $('dBuild').textContent = S ? (S.devBuild ? 'atļautas (izstrādes plate)' : 'aizliegtas (pārdošanas plate)') : '–';
   $('dUp').textContent = S ? `${Math.floor(S.up / 3600)} h ${Math.floor(S.up / 60) % 60} min` : '–';
@@ -1666,15 +1906,23 @@ function renderSec() {
   [...$('c_src').children].forEach(b => b.disabled = !srcOk);
 }
 setInterval(() => { if (dev.sec && dev.sec.pairSec && !$('tab-set').hidden) renderSec(); }, 1000);
-$('pairBtn').onclick = () => { if (send('Q', true)) toast('2 min laikā atvieno šo telefonu, tad savieno otru un ievadi PIN'); };
+$('pairBtn').onclick = () => {
+  if (!send('Q', true)) return;
+  const end = Date.now() + 120000;
+  sheet(`<h3>Pievienot otru telefonu</h3>
+    <ol class="steps"><li><span>Šeit nospied „Atvienot šo telefonu”. Plate vienlaikus runā tikai ar vienu.</span></li>
+      <li><span>Otrā telefonā atver lietotni un nospied „Savienot”.</span></li><li><span>Izvēlies E30-SI un ievadi PIN no plates uzlīmes.</span></li></ol>
+    <p class="lead">Pievienošana atvērta vēl <b id="d_left">2:00</b></p>
+    <div class="acts"><button class="primary" id="d_ok">Atvienot šo telefonu</button></div>`, root => {
+    const el = root.querySelector('#d_left'), tm = setInterval(() => { if (!el.isConnected || $('sheetBg').hidden) return clearInterval(tm);
+      const l = (end - Date.now()) / 1000; if (l > 0) el.textContent = clock(l); else { clearInterval(tm); closeSheet(); toast('Pievienošanas laiks beidzās'); } }, 500);
+    root.querySelector('#d_ok').onclick = () => { const l = link; closeSheet(); if (l) l.close(); };
+  });
+};
 $('forgetBtn').onclick = () => sheet(`<h3>Aizmirst visus telefonus?</h3>
-  <p class="muted small">Plate aizmirsīs visus pievienotos telefonus, arī šo, un savienojums pārtrūks. Pēc tam 2 min laikā vari pievienot telefonu no jauna –
-    vispirms Android iestatījumos → Bluetooth → E30-SI → „Aizmirst”, tad „Savienot” un PIN.</p>
-  <div class="acts"><button class="danger" id="d_ok">Aizmirst visus</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
-  root.querySelector('#d_ok').onclick = () => {
-    if (send('U', true)) expectDrop = 'Telefoni aizmirsti. Lai savienotu no jauna: Android Bluetooth → E30-SI → „Aizmirst”, tad „Savienot” un PIN.';
-    closeSheet(); };
-  root.querySelector('#d_close').onclick = closeSheet;
+  <p class="lead">Savienojums pārtrūks. Pēc tam katrs telefons jāpievieno no jauna ar PIN.</p>
+  <div class="acts"><button class="danger" id="d_ok">Aizmirst visus</button><button class="ghost" data-x>Atcelt</button></div>`, root => {
+  root.querySelector('#d_ok').onclick = () => { if (send('U', true)) { expectDrop = 'forgot'; LS.set('known', false); } closeSheet(); };
 });
 
 // ================================================================== izstrādātāja režīms
@@ -1724,9 +1972,8 @@ $('rawSend').onclick = () => { const v = $('rawCmd').value.trim(); if (v && send
 $('rawCmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('rawSend').onclick(); });
 $('factoryBtn').onclick = () => sheet(`<h3>Rūpnīcas iestatījumi?</h3>
   <p class="muted small">Plate dzēsīs servisa grāmatiņu, vēsturi, nobraukumu un visus iestatījumus. PIN un pievienotie telefoni paliek.</p>
-  <div class="acts"><button class="danger" id="d_ok">Dzēst</button><button class="ghost" id="d_close">Atcelt</button></div>`, root => {
+  <div class="acts"><button class="danger" id="d_ok">Dzēst</button><button class="ghost" data-x>Atcelt</button></div>`, root => {
   root.querySelector('#d_ok').onclick = () => { send('F', true); closeSheet(); };
-  root.querySelector('#d_close').onclick = closeSheet;
 });
 
 // žurnāls
@@ -1758,15 +2005,15 @@ $('logCopy').onclick = () => { const t = logBuf.map(l => l.ts + ' ' + l.text).jo
 
 // ================================================================== demo plate (virtuāla plate pārlūkā)
 // Atkārto plates programmas loģiku tik daudz, cik vajag lietotnei. Ja maini firmware, atjauno arī šo.
-function DemoBoard(onPacket) {
+function DemoBoard(onPacket, drive) {
   const now = () => Date.now(), ep = () => Math.floor(Date.now() / 1000);
   const D = 86400;
   const c = { svc:[ { km:10000, mo:12, type:0, doneOdo:3000e3, doneEp:ep() - 140 * D }, { km:20000, mo:24, type:0, doneOdo:0, doneEp:ep() - 400 * D },
-                    { km:0, mo:12, type:1, doneOdo:7000e3, doneEp:ep() - 330 * D }, { km:0, mo:24, type:3, doneOdo:0, doneEp:ep() - 200 * D } ],
+                    { km:0, mo:12, type:1, doneOdo:900e3, doneEp:ep() - 330 * D }, { km:0, mo:24, type:3, doneOdo:0, doneEp:ep() - 200 * D } ],
               odo:9800e3, off:245300 - 9800, siShow:0, profile:0, fill:0, style:0, tempo:1, limiter:1, engine:6, cyl:6,
               prof:[{ start:4000, shift:6300, limit:6600, curve:0 }, { start:1800, shift:2800, limit:0, curve:0 }],
               day:80, night:15, lightMode:0, boot:1, ppk:1000, src:0 };
-  const hist = [ { what:100, ep:ep() - 140 * D, odo:3000e3 }, { what:1, ep:ep() - 330 * D, odo:7000e3 } ];
+  const hist = [ { what:100, ep:ep() - 140 * D, odo:3000e3 }, { what:1, ep:ep() - 330 * D, odo:900e3 } ];
   let simRpm = 0, simSpeed = 0, anim = 0, animStart = 0, animLimit = 0, animRand = 0, pulses = 0, mm = 0;
   let trip = { start:c.odo, ms:0, maxRpm:0, maxSpd:0, maxT:0, idle:0, fl:0, open:false, seq:0, ep:0, still:0 }, previewRpm = 0, previewUntil = 0, rejected = 0, pairUntil = now() - 1;
   let pend = new Set(['G', 'M', 'V0', 'V1', 'V2', 'V3', 'H', 'X', 'K', 'Z', 'B']), err = null, last = now(), lastL = '', lastLAt = 0, lastT = 0, lastK = 0, t0 = now();
@@ -1844,12 +2091,12 @@ function DemoBoard(onPacket) {
     if (k === 'G') { const p0 = c.prof[0], p1 = c.prof[1]; return pk(20, d => { d.setUint8(0, ch('G')); [c.profile, c.fill, c.style, c.tempo, c.limiter, c.engine, c.cyl].forEach((v, i) => d.setUint8(1 + i, v));
       d.setUint16(8, p0.start, true); d.setUint16(10, p0.shift, true); d.setUint16(12, p0.limit, true); d.setUint8(14, p0.curve); d.setUint16(15, p1.start, true); d.setUint16(17, p1.shift, true); d.setUint8(19, p1.curve); }); }
     if (k === 'M') return pk(15, d => { d.setUint8(0, ch('M')); [c.day, c.night, c.lightMode, c.boot, c.siShow].forEach((v, i) => d.setUint8(1 + i, v));
-      d.setUint16(6, c.ppk, true); d.setUint8(8, c.src); d.setUint8(9, 6); d.setUint8(10, hist.length); d.setInt32(11, c.off, true); });
+      d.setUint16(6, c.ppk, true); d.setUint8(8, c.src); d.setUint8(9, 7); d.setUint8(10, hist.length); d.setInt32(11, c.off, true); });
     if (k[0] === 'V') { const i = +k[1], s = c.svc[i]; return pk(14, d => { d.setUint8(0, ch('V')); d.setUint8(1, i); d.setUint16(2, s.km, true); d.setUint8(4, s.mo); d.setUint8(5, s.type);
-      d.setUint32(6, s.doneOdo, true); d.setUint32(10, s.doneEp, true); }); }
-    if (k[0] === 'H') { const i = +k.slice(1), h = hist[i]; return pk(11, d => { d.setUint8(0, ch('H')); d.setUint8(1, i); d.setUint8(2, h.what); d.setUint32(3, h.ep, true); d.setUint32(7, h.odo, true); }); }
+      d.setInt32(6, s.doneOdo, true); d.setUint32(10, s.doneEp, true); }); }
+    if (k[0] === 'H') { const i = +k.slice(1), h = hist[i]; return pk(11, d => { d.setUint8(0, ch('H')); d.setUint8(1, i); d.setUint8(2, h.what); d.setUint32(3, h.ep, true); d.setInt32(7, h.odo, true); }); }
     if (k === 'X') { const left = pairUntil > now() ? Math.ceil((pairUntil - now()) / 1000) : 0;
-      return pk(19, d => { d.setUint8(0, ch('X')); [6, 1, 1, Math.min(255, left), 1, 3].forEach((v, i) => d.setUint8(1 + i, v)); d.setUint16(7, rejected, true);
+      return pk(19, d => { d.setUint8(0, ch('X')); [7, 1, 1, Math.min(255, left), 1, 3].forEach((v, i) => d.setUint8(1 + i, v)); d.setUint16(7, rejected, true);
         d.setUint32(9, Math.floor((now() - t0) / 1000), true); d.setUint32(13, LOG, true); d.setUint16(17, lastSeq, true); }); }
     if (k === 'K') return pk(11, d => { d.setUint8(0, ch('K')); d.setInt16(1, tC === null ? -32768 : Math.round(tC * 10), true); d.setUint16(3, Math.round(tMv), true);
       [tSt, tC === null && tc.n >= 2 ? 2 : 0, tc.n, tc.warn, tc.alarm, tc.led].forEach((v, i) => d.setUint8(5 + i, v)); });
@@ -1864,7 +2111,7 @@ function DemoBoard(onPacket) {
     if (k === 'T') return pk(13, d => { d.setUint8(0, ch('T')); d.setUint32(1, (trip.open ? c.odo : trip.end || c.odo) - trip.start, true); d.setUint32(5, Math.floor(trip.ms / 1000), true);
       d.setUint16(9, trip.maxRpm, true); d.setUint8(11, trip.maxSpd); d.setUint8(12, trip.maxT ? trip.maxT + 40 : 0); });
   }
-  function addHist(what, e) { hist.unshift({ what, ep:e, odo:c.odo }); if (hist.length > 12) hist.pop(); for (let i = 0; i < hist.length; i++) pend.add('H' + i); pend.add('M'); }
+  function addHist(what, e, odo) { hist.unshift({ what, ep:e, odo }); if (hist.length > 12) hist.pop(); for (let i = 0; i < hist.length; i++) pend.add('H' + i); pend.add('M'); }
   function handle(text) {
     const cmd = text[0], a = text.slice(1).split(',').filter(x => x !== '').map(Number), na = a.length, slot = na >= 1 && a[0] >= 0 && a[0] < 4, prof = na >= 1 && (a[0] === 0 || a[0] === 1);
     switch (cmd) {
@@ -1880,13 +2127,13 @@ function DemoBoard(onPacket) {
         else { rejected++; err = ['n', 3]; pend.add('E'); } break;
       case 'h': syncNext = Math.max((a[0] || 0) + 1, 1); break;
       case 'C': break;
-      case 'p': simRpm = clamp(a[0] || 0, 0, 12000); break;
-      case 'v': simSpeed = clamp(a[0] || 0, 0, 250); break;
+      case 'p': drive = false; simRpm = clamp(a[0] || 0, 0, 12000); break;
+      case 'v': drive = false; simSpeed = clamp(a[0] || 0, 0, 250); break;
       case 'k': if (c.src === 0 && na) { c.odo += clamp(a[0], 0, 100000) * 1000; trip.start += clamp(a[0], 0, 100000) * 1000; } break;
-      case 'z': if (slot) { const e = na >= 2 && a[1] > 0 ? a[1] : ep(); c.svc[a[0]].doneOdo = c.odo; c.svc[a[0]].doneEp = e; addHist(a[0] < 2 ? 100 + a[0] : c.svc[a[0]].type, e); pend.add('V' + a[0]); t0 = now() - 3000; } break;
+      case 'z': if (slot) { const e = na >= 2 && a[1] > 0 ? a[1] : ep(); c.svc[a[0]].doneOdo = c.odo - (a[2] || 0); c.svc[a[0]].doneEp = e; addHist(a[0] < 2 ? 100 + a[0] : c.svc[a[0]].type, e, c.svc[a[0]].doneOdo); pend.add('V' + a[0]); } break;
       case 'i': if (slot && na >= 2) { c.svc[a[0]].km = clamp(a[1], 0, 60000); if (na >= 3) c.svc[a[0]].mo = clamp(a[2], 0, 60); pend.add('V' + a[0]); } break;
       case 'y': if (na === 2 && (a[0] === 2 || a[0] === 3)) { c.svc[a[0]].type = clamp(a[1], 0, 250); pend.add('V' + a[0]); } break;
-      case 'D': if (slot && na === 2) { c.svc[a[0]].doneEp = a[1]; pend.add('V' + a[0]); } break;
+      case 'D': if (slot && na >= 2) { c.svc[a[0]].doneEp = a[1]; if (na >= 3) c.svc[a[0]].doneOdo = c.odo - a[2]; pend.add('V' + a[0]); } break;
       case 'o': c.off = a[0] - Math.floor(c.odo / 1000); pend.add('M'); break;
       case 'T': c.siShow = a[0] ? 1 : 0; pend.add('M'); break;
       case 'Y': c.profile = clamp(a[0], 0, 2); pend.add('G'); break;
@@ -1907,7 +2154,7 @@ function DemoBoard(onPacket) {
       case 'W': break;
       case 'w': if (na && a[0] > 0) { previewRpm = clamp(a[0], 0, 12000); previewUntil = now() + 1500; } else previewUntil = 0; break;
       case 'Q': pairUntil = now() + 120000; pend.add('X'); break;
-      case 'U': expectDrop = ''; toast('Demo platē telefonus neaizmirst'); break;
+      case 'U': expectDrop = ''; LS.set('known', !!snapTs); toast('Demo platē telefonus neaizmirst'); break;
       case 'F': break;
       default: rejected++; err = [cmd, 1]; pend.add('E'); pend.add('X');
     }
@@ -1919,8 +2166,15 @@ function DemoBoard(onPacket) {
     tripsLog.push({ s:trip.seq, e:trip.ep, m, d:Math.round(trip.ms / 1000), i:Math.round(trip.idle / 60000), v:trip.maxSpd, r:trip.maxRpm, t:trip.maxT || null, fl:trip.fl });
     lastSeq = trip.seq; syncNext = trip.seq; pend.add('X');
   }
+  // demo brauciens lietotājam: [sekunde, apgriezieni, km/h]
+  const ROUTE = [[0, 850, 0], [5, 850, 0], [7.5, 5200, 38], [8, 3100, 38], [11, 6450, 78], [11.5, 4100, 78], [15, 6300, 116], [15.5, 4400, 116], [19, 5200, 137], [24, 2700, 92], [33, 2400, 82], [39, 1500, 38], [43, 850, 0], [46, 850, 0]];
+  function driveStep() {
+    const x = ((now() - t0) / 1000) % 46; let i = 0; while (i < ROUTE.length - 2 && x > ROUTE[i + 1][0]) i++;
+    const [a, ra, va] = ROUTE[i], [b, rb, vb2] = ROUTE[i + 1], f = Math.min(1, (x - a) / (b - a)); simRpm = Math.round(ra + (rb - ra) * f); simSpeed = Math.round(va + (vb2 - va) * f);
+  }
   const timer = setInterval(() => {
     const t = now(), dt = t - last; last = t;
+    if (drive) driveStep();
     // temperatūra
     engT += ((simRpm > 400 ? 88 + simRpm / 700 : 22) - engT) * Math.min(1, dt / (simRpm > 400 ? 20000 : 60000));
     const target = simMv || mvOf(engT); tMv = tMv ? tMv + (target - tMv) * .2 : target;
@@ -1959,21 +2213,24 @@ function DemoBoard(onPacket) {
     const h = hex(L);
     if (h !== lastL || t - lastLAt > 1000) { lastL = h; lastLAt = t; onPacket(L); }
   }, 40);
-  return { kind:'demo', write: async data => handle(new TextDecoder().decode(data)), close: () => { clearInterval(timer); dropLink('Demo plate atvienota'); } };
+  return { kind:'demo', write: async data => handle(new TextDecoder().decode(data)), close: () => { clearInterval(timer); dropLink(''); } };
 }
-$('demoBtn').onclick = () => {
+function startDemo(drive) {
   if (link) { toast('Vispirms atvieno pašreizējo plati'); return; }
-  resetDev(); link = DemoBoard(dv => parse(dv)); connectedAt = Date.now();
-  setConnected(true); send('C' + nowEp(), true); send('q', true); showTab('auto'); toast('Demo plate savienota');
-};
+  conn.seq++; resetDev(); link = DemoBoard(dv => parse(dv), drive); connectedAt = Date.now();
+  setConnected(true); send('C' + nowEp(), true); send('q', true); showTab('auto'); toast(drive ? 'Demo: izdomāts auto un brauciens' : 'Demo plate savienota');
+}
+$('demoBtn').onclick = () => startDemo(false);
 
 buildDial(); layoutScale(); renderCal(); renderSec();
-$('nmPips').innerHTML = pipsHtml(); $('nxPips').innerHTML = pipsHtml();
-$('appVer').textContent = 'v' + APP_VER;
-if (!navigator.bluetooth) $('noBt').hidden = false;
+$('nmPips').innerHTML = pipsHtml(); renderTrips();
+$('appVer').textContent = $('sumApp').textContent = 'v' + APP_VER;
+if (matchMedia('(display-mode: standalone)').matches) $('installTip').hidden = true;
 applyMode();
 const startTab = location.hash.slice(1) === 'ws' ? 'set' : location.hash.slice(1);
-if (['auto', 'svc', 'light', 'set'].includes(startTab) || (startTab === 'dev' && devView())) showTab(startTab);
+history.replaceState({ tab:'auto' }, '', '#auto');
+if (['svc', 'light', 'set'].includes(startTab) || (startTab === 'dev' && devView())) showTab(startTab);
+snapLoad(); renderConn(); autoConnect();
 </script>
 </body>
 </html>

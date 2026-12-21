@@ -95,8 +95,9 @@
   DEV_BUILD 1 vai USB:
     q              nosūtīt visu              C1767000000   pulkstenis (unix s)
     p5200 / v90    [dev] simulēti apgr./km/h k100          [dev] +100 km (simulācijā)
-    z0[,laiks]     serviss 0 izdarīts        i0,10000,12   intervāls km, mēneši
-    y2,3           atgādinājuma veids        D2,laiks      pēdējās reizes datums
+    z0[,laiks[,m]] serviss 0 izdarīts        i0,10000,12   intervāls km, mēneši
+    y2,3           atgādinājuma veids        D2,laiks[,m]  pēdējās reizes datums
+                   (m = metri kopš tā brīža, v7; bez m: z – tagad, D – km nemaina)
     o245300        auto odometra rādījums    T0/T1         SI vienmēr / pirmās 10 s
     Y0/1/2         profils Sports/Eko/izsl.  r0,4000,6300,6600  profila sākums, pārslēgšana, limits
     l0,1           profila līkne 0/1/2       f0/f1         pildījums / punkts
@@ -332,7 +333,7 @@ struct __attribute__((packed)) LivePkt {
   uint16_t rpm;
   uint8_t  speed;
   uint32_t odoM;
-  uint8_t  flags;           // 0 ieeja, 1 nesaglabāts, 2 nakts, 3 pulkstenis, 4 gaismas ieslēgtas
+  uint8_t  flags;           // 0 ieeja, 1 nesaglabāts, 2 nakts, 3 pulkstenis, 4 gaismas ieslēgtas, 5 aizdedze izslēgta (v7: LED nedeg)
   uint8_t  simSpeed;
   uint16_t simRpm;
   uint32_t pulses;          // attāluma impulsi kopš ieslēgšanas
@@ -1212,8 +1213,8 @@ void loadConfig() {
   saveNow();
 }
 
-void addHistory(uint8_t what, uint32_t epoch) {
-  hist.e[hist.head] = { what, epoch, cfg.odoM };
+void addHistory(uint8_t what, uint32_t epoch, uint32_t odoM) {
+  hist.e[hist.head] = { what, epoch, odoM };
   hist.head = (hist.head + 1) % HIST_N;
   if (hist.count < HIST_N) hist.count++;
   saveHist();
@@ -1305,9 +1306,9 @@ void handleCmd(const char *c, bool usb) {
     case 'z':
       if (slot) {
         uint32_t e = (na >= 2 && a[1] > 0) ? (uint32_t)a[1] : nowEpoch();
-        cfg.svc[a[0]].doneOdoM = cfg.odoM;
+        cfg.svc[a[0]].doneOdoM = cfg.odoM - (uint32_t)clampLL(a[2], 0, 200000000);
         cfg.svc[a[0]].doneEpoch = e;
-        addHistory(a[0] < 2 ? 100 + a[0] : cfg.svc[a[0]].type, e);
+        addHistory(a[0] < 2 ? 100 + a[0] : cfg.svc[a[0]].type, e, cfg.svc[a[0]].doneOdoM);
         showSi(); markDirty(); pending |= P_SVC0 << a[0];
       }
       break;
@@ -1322,7 +1323,12 @@ void handleCmd(const char *c, bool usb) {
       if (na == 2 && (a[0] == 2 || a[0] == 3)) { cfg.svc[a[0]].type = (uint8_t)clampLL(a[1], 0, 250); markDirty(); pending |= P_SVC0 << a[0]; }
       break;
     case 'D':
-      if (slot && na == 2) { cfg.svc[a[0]].doneEpoch = (uint32_t)clampLL(a[1], 0, 0xFFFFFFFFLL); showSi(); markDirty(); pending |= P_SVC0 << a[0]; }
+      if (slot && na >= 2) {
+        cfg.svc[a[0]].doneEpoch = (uint32_t)clampLL(a[1], 0, 0xFFFFFFFFLL);
+        // v7: metri kopš tā brīža. Serviss var būt arī pirms plates uzstādīšanas – tad doneOdoM
+        // "iet apkārt nullei", un starpība odoM - doneOdoM (uint32) tik un tā ir pareiza.
+        if (na >= 3) cfg.svc[a[0]].doneOdoM = cfg.odoM - (uint32_t)clampLL(a[2], 0, 200000000);
+        showSi(); markDirty(); pending |= P_SVC0 << a[0]; }
       break;
     case 'o': cfg.odoOffsetKm = (int32_t)(a[0] - cfg.odoM / 1000); markDirty(); pending |= P_MISC; break;
     case 'T': cfg.siShow = a[0] ? 1 : 0; showSi(); markDirty(); pending |= P_MISC; break;
@@ -1723,7 +1729,7 @@ void publish() {
   L.rpm = curRpm;
   L.speed = srcSpeed;
   L.odoM = cfg.odoM;
-  L.flags = (cfg.src ? 1 : 0) | (dirty ? 2 : 0) | (isNight() ? 4 : 0) | (clockValid ? 8 : 0) | (lightsOn ? 16 : 0);
+  L.flags = (cfg.src ? 1 : 0) | (dirty ? 2 : 0) | (isNight() ? 4 : 0) | (clockValid ? 8 : 0) | (lightsOn ? 16 : 0) | (powerOn ? 0 : 32);
   L.simSpeed = simSpeed;
   L.simRpm = simRpm;
   L.pulses = rawPulses;
